@@ -1,0 +1,2892 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyQuest — l'aventure de Bit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --bg:#060a1a; --panel:#0c1230; --panel2:#0f1638; --line:#1f2955; --text:#e7e9f6; --muted:#8a92b9;
+  --yellow:#f5c542; --pink:#ec7ad0; --green:#8dc63f; --ok:#4ade80; --bad:#fb7185; --blue:#38bdf8;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Outfit',system-ui,sans-serif}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,#1d1450 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#0b2a4a 0%,transparent 55%),var(--bg)}
+button{font:inherit;cursor:pointer}
+code{font-family:var(--mono);font-size:.9em;background:#ffffff12;padding:1px 6px;border-radius:5px;color:#ffe7a3}
+
+/* header */
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);background:#060a1acc;backdrop-filter:blur(8px);position:sticky;top:0;z-index:20}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:.3px}
+.logo b{color:var(--yellow)}
+.logo small{font-weight:500;color:var(--muted);font-size:13px;margin-left:4px}
+.hdr-level{flex:1;min-width:0;display:flex;align-items:center;gap:10px;justify-content:center}
+.tier-pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.4px;text-transform:uppercase}
+.hdr-title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.prog-bar{width:110px;height:7px;border-radius:9px;background:#ffffff14;overflow:hidden}
+.prog-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--yellow));width:0;transition:width .6s}
+.pystat{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pystat.ready{color:var(--ok);border-color:#4ade8055}
+.pystat.err{color:var(--bad);border-color:#fb718555}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 14px;border-radius:10px;font-weight:600;font-size:14px;transition:.15s}
+.btn:hover{border-color:#3a4a8f;background:#141c48}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.run{background:linear-gradient(180deg,#9bd64a,#73a92f);color:#0a1406;border-color:#9bd64a;padding:10px 18px}
+.btn.run:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+
+/* layout */
+main{display:grid;grid-template-columns:minmax(360px,1fr) minmax(420px,1.15fr);gap:18px;padding:18px 22px 40px;max-width:1500px;margin:0 auto;grid-template-areas:"mission stage" "editor stage2" "console lesson"}
+.card{min-width:0;background:linear-gradient(180deg,var(--panel),#0a0f29);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+#mission{grid-area:mission}
+#stageCard{grid-area:stage;grid-row:1 / span 2;align-self:start;position:sticky;top:76px}
+#editorCard{grid-area:editor}
+#consoleCard{grid-area:console}
+#lessonCard{grid-area:lesson}
+.kicker{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+#mission h2{margin:0 0 8px;font-size:24px}
+#mission .story{color:#c9cde6;line-height:1.55;margin:0 0 12px}
+.goals{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.goals li{padding:8px 12px 8px 34px;position:relative;background:#ffffff08;border-radius:10px;line-height:1.45}
+.goals li::before{content:"▸";position:absolute;left:13px;color:var(--yellow)}
+.api{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.api span{font-size:13px;color:var(--muted);background:#ffffff06;border:1px dashed #2a3566;border-radius:8px;padding:5px 9px}
+.api span code{background:none;padding:0;color:#ffd77a}
+
+/* editor */
+.ed-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.ed-head .kicker{margin:0;flex:1}
+.editor{position:relative;height:330px;border-radius:12px;overflow:hidden;border:1px solid #2a2470;background:linear-gradient(180deg,#1a1142,#070c26)}
+.editor pre,.editor textarea{position:absolute;inset:0;margin:0;padding:14px 14px 14px 50px;font:14.5px/22px var(--mono);white-space:pre;tab-size:4;border:0;letter-spacing:0}
+.editor pre{overflow:hidden;pointer-events:none;color:#f1f1f6}
+.editor textarea{background:transparent;color:transparent;caret-color:#fff;resize:none;outline:none;overflow:auto;z-index:2}
+.editor textarea::selection{background:#ec7ad055;color:transparent}
+.ln{display:block;height:22px;position:relative}
+.ln::before{content:attr(data-n);position:absolute;left:-44px;width:30px;text-align:right;color:#4b5288;font-size:12.5px}
+.ln.err{background:#fb718526;box-shadow:inset 3px 0 0 var(--bad)}
+.ln.run{background:#38bdf82e;box-shadow:inset 3px 0 0 var(--blue)}
+.ln.run::before{color:var(--blue);font-weight:700}
+.editor.running textarea{cursor:progress}
+.t-com{color:var(--yellow)}
+.t-str{color:#a8e27a}
+.t-num{color:#f6a96b}
+.t-kw{color:#7cc8ff;font-weight:600}
+.t-bi{color:#c8a8ff}
+.t-met{color:var(--pink)}
+.ed-foot{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ed-foot .sp{flex:1}
+.shortcut{font-size:12px;color:var(--muted)}
+.hintbox{margin-top:10px;padding:10px 14px;border-radius:10px;background:#f5c54214;border:1px solid #f5c54240;color:#ffe9a8;line-height:1.5;display:none}
+.hintbox.show{display:block}
+
+.keybar{display:none;gap:5px;flex-wrap:nowrap;overflow-x:auto;margin-top:8px;padding:2px 0 6px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.keybar button{flex:0 0 auto;min-width:40px;height:40px;border-radius:9px;border:1px solid #2a3570;background:#141c48;color:#ffe7a3;font:600 17px var(--mono);touch-action:manipulation}
+.keybar button:active{background:#2a3570}
+.keybar button[data-k="tab"],.keybar button[data-k="left"],.keybar button[data-k="right"]{color:#8fd3ff}
+@media (pointer:coarse),(max-width:980px){
+  .keybar{display:flex}
+  .editor pre,.editor textarea{font-size:16px;line-height:24px}
+  .ln{height:24px}
+  .ed-foot .shortcut{display:none}
+  .ln::before{font-size:13px}
+}
+
+/* stage */
+.stage{position:relative;border-radius:14px;overflow:hidden;border:1px solid #241f5c;background:#050a1c}
+.stage svg{display:block;width:100%;height:auto}
+.bubble{position:absolute;transform:translate(-50%,-100%);width:max-content;background:#fff;color:#111;font:600 13.5px/1.35 var(--mono);padding:7px 11px;border-radius:12px;max-width:62%;white-space:pre-wrap;word-break:break-word;pointer-events:none;box-shadow:0 6px 18px #0008;animation:pop .18s ease-out;z-index:3}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+.bubble.npc{background:#c9f3ff}
+.bubble.npc::after{border-top-color:#c9f3ff}
+@keyframes pop{from{transform:translate(-50%,-90%) scale(.85);opacity:0}}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:12px;background:#ffffff08;border:1px solid var(--line);line-height:1.5;min-height:48px}
+.verdict.ok{background:#4ade8018;border-color:#4ade8055}
+.verdict.bad{background:#fb718514;border-color:#fb718550}
+.verdict.run{border-color:#38bdf855}
+.verdict b{display:block;margin-bottom:2px}
+.verdict .why{color:#c9cde6;font-size:14px;margin-top:4px}
+.stage-tools{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
+.stage-tools .shortcut{flex:1}
+
+/* svg hero & props */
+.o{stroke:#101010;stroke-width:11;stroke-linecap:round;fill:none}
+.w{stroke:#fff;stroke-width:6.5;stroke-linecap:round;fill:none}
+.leg{transform-origin:0px -50px}
+.walking .legL{animation:legA .26s infinite alternate ease-in-out}
+.walking .legR{animation:legB .26s infinite alternate ease-in-out}
+@keyframes legA{from{transform:rotate(-20deg)}to{transform:rotate(18deg)}}
+@keyframes legB{from{transform:rotate(18deg)}to{transform:rotate(-20deg)}}
+.jumping .legL{transform:rotate(-28deg)}
+.jumping .legR{transform:rotate(22deg)}
+.typing .laptop{animation:bob .12s infinite alternate}
+.typing .screenglow{opacity:1}
+.screenglow{opacity:.35;transition:opacity .2s}
+@keyframes bob{to{transform:translateY(1.6px)}}
+.hero-shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.zapped{animation:zap .5s 2}
+@keyframes zap{50%{filter:drop-shadow(0 0 10px #ff3b5c) brightness(1.6)}}
+.door{transform-box:fill-box;transform-origin:left center;transition:transform .55s cubic-bezier(.5,.1,.3,1)}
+.door.open{transform:scaleX(.14)}
+.door.locked{animation:shake .35s}
+.tile.fall{animation:tilefall 1.6s ease-in forwards}
+@keyframes tilefall{to{transform:translateY(260px) rotate(14deg);opacity:0}}
+.beam{animation:flick 1.4s infinite}
+@keyframes flick{50%{opacity:.6}}
+.npc{transition:opacity .5s,transform .5s}
+.npc.aside{opacity:.22;transform:translateY(-10px)}
+.plank{transition:transform .9s ease-in,opacity .9s}
+.plank.drop{transform:translateY(220px) rotate(22deg);opacity:0}
+.flyaway{animation:fly 1.4s ease-in forwards}
+@keyframes fly{to{transform:translate(120px,-200px) rotate(-12deg);opacity:0}}
+.alarm-flash{animation:alarm .3s 4}
+@keyframes alarm{50%{fill:#ff2d4d}}
+.kp-deny{animation:alarm .25s 3}
+.goal .goalFlame{opacity:0;transition:opacity .6s}
+.goal.on .goalFlame{opacity:1}
+.goal .gold{opacity:0;transition:opacity .4s}
+.goal.on .gold{opacity:1}
+#chestLid{transform-box:fill-box;transform-origin:0% 100%;transition:transform .6s cubic-bezier(.4,1.6,.5,1)}
+.goal.on #chestLid{transform:rotate(-38deg)}
+#flagCloth{transform:translateY(124px);transition:transform 1.4s ease-out}
+.goal.on #flagCloth{transform:translateY(0)}
+.goal-portal{transition:filter .5s}
+.goal-portal.on{filter:drop-shadow(0 0 16px #c4b5fd) brightness(1.35)}
+.goal .heart{opacity:0;transition:opacity .4s}
+.goal.on .heart{opacity:1}
+.goal.on .friendBody{animation:fjump .42s 5 alternate ease-out}
+@keyframes fjump{to{transform:translateY(-18px)}}
+.goal .rflame{opacity:0;transition:opacity .3s}
+.goal.launch .rflame{opacity:1}
+.goal-computer.on{filter:drop-shadow(0 0 10px #4ade80)}
+.goal-crystal.on #goalItem,.goal-trophy.on #goalItem{filter:drop-shadow(0 0 10px #fde047)}
+.coin{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff7b0,#facc15 55%,#b45309);border:1.5px solid #78350f;z-index:4;animation:coinUp 1.3s ease-out forwards}
+@keyframes coinUp{0%{transform:translate(0,0)}60%{transform:translate(calc(var(--dx)*.8),-110px)}100%{transform:translate(var(--dx),-40px);opacity:0}}
+.confetti{position:absolute;width:8px;height:12px;top:-10px;border-radius:2px;animation:conf 1.8s ease-in forwards;z-index:4}
+@keyframes conf{to{transform:translateY(480px) rotate(540deg);opacity:.2}}
+
+/* console & lesson */
+.console{font:13.5px/1.55 var(--mono);background:#04071a;border:1px solid #1b2150;border-radius:12px;padding:12px 14px;min-height:110px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.console .muted{color:#56608f}
+.console .err{color:#ff9aab}
+.console .info{color:#8fd3ff}
+details.lesson summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+details.lesson summary::-webkit-details-marker{display:none}
+details.lesson summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .2s}
+details.lesson:not([open]) summary::after{transform:rotate(-90deg)}
+.lesson-body{color:#cfd3ec;line-height:1.6;margin-top:10px}
+.lesson-body pre{font:13.5px/21px var(--mono);background:linear-gradient(180deg,#1a1142,#0a0f2a);border:1px solid #2a2470;border-radius:10px;padding:12px 14px;overflow:auto;margin:10px 0 0}
+
+.savebox{margin-top:22px;padding:14px 16px;border-radius:14px;border:1px dashed #3a4a8f;background:#ffffff06}
+.save-title{font-weight:700;font-size:16px}
+.save-help{margin:6px 0 10px;font-size:14px;color:var(--muted)!important}
+.saverow{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.savecode{font:600 20px var(--mono);letter-spacing:2px;padding:8px 14px;background:#0a0f29;border:1px solid #2a3570;border-radius:10px;color:#ffe7a3;user-select:all}
+.saveinput{flex:1;min-width:180px;font:600 16px var(--mono);letter-spacing:1px;padding:10px 12px;border-radius:10px;border:1px solid #2a3570;background:#0a0f29;color:var(--text);text-transform:uppercase}
+.save-msg{min-height:20px;margin-top:8px;font-size:14px}
+.save-msg.ok{color:var(--ok)}
+.save-msg.bad{color:var(--bad)}
+
+.star-total{color:var(--yellow);font-weight:700;margin-right:4px;white-space:nowrap}
+.defis{margin:4px 0 10px;padding:10px 12px;border-radius:10px;background:#f5c54210;border:1px solid #f5c54233;display:grid;gap:4px;font-size:14px}
+.defis-head{display:flex;justify-content:space-between;gap:8px;font-weight:700;color:var(--yellow);flex-wrap:wrap}
+.defis-head span{font-weight:500;color:var(--muted)}
+.defis .st,.lvl-stars{color:var(--yellow);letter-spacing:1px}
+.defi{color:#c9cde6}
+.defi b{color:#6b7299;margin-right:4px}
+.defi em{color:var(--muted);font-style:normal;font-size:12.5px}
+.defi.ok b{color:var(--yellow)}
+.defi.ok{color:var(--ok)}
+.defi.ko{color:var(--muted);text-decoration:line-through;text-decoration-color:#fb718588}
+.lvl-stars{position:absolute;top:8px;right:10px;font-size:13px}
+.win-stars{display:flex;justify-content:center;gap:10px;margin:6px 0 10px}
+.ws{font-size:46px;line-height:1;color:#2a3260;transform:scale(.4);opacity:0;animation:starIn .45s forwards cubic-bezier(.3,1.6,.5,1)}
+.ws.on{color:var(--yellow);text-shadow:0 0 18px #f5c54288}
+@keyframes starIn{to{transform:scale(1);opacity:1}}
+.win-crit{display:grid;gap:4px;justify-content:center;font-size:14px;margin-bottom:6px}
+.win-crit .ok{color:var(--ok)}
+.win-crit .ko{color:var(--muted)}
+.win-rec{color:var(--yellow);font-weight:700;margin-top:6px}
+.win-tip{color:var(--muted);font-size:13px;margin-top:6px}
+#winText p{color:#c9cde6;line-height:1.55}
+
+/* modals */
+.modal{position:fixed;inset:0;background:#02040dcc;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal[hidden]{display:none}
+.sheet{background:linear-gradient(180deg,#10173d,#0a0f29);border:1px solid #2a3570;border-radius:20px;padding:24px 26px;width:min(860px,100%);max-height:88vh;overflow:auto;box-shadow:0 30px 80px #000a}
+.sheet h2{margin:0 0 6px;font-size:28px}
+.sheet p{color:#c9cde6;line-height:1.55}
+.tier{margin-top:18px}
+.tier h3{margin:0 0 10px;font-size:15px;letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.tier h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.lvl{text-align:left;border:1px solid var(--line);background:#ffffff06;color:var(--text);border-radius:12px;padding:10px 12px;display:grid;gap:3px;position:relative}
+.lvl .n{font:600 12px var(--mono);color:var(--muted)}
+.lvl .t{font-weight:600}
+.lvl .c{font-size:12.5px;color:var(--muted)}
+.lvl.done{border-color:#4ade8050;background:#4ade800d}
+.lvl.done .n::after{content:""}
+.lvl.current{border-color:var(--yellow);box-shadow:0 0 0 1px var(--yellow),0 0 22px #f5c54233}
+.lvl.current .n::after{content:"  ● à faire";color:var(--yellow)}
+.lvl.locked{opacity:.42;cursor:not-allowed}
+.lvl.locked .n::after{content:"  🔒"}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.solution-pre{font:13.5px/21px var(--mono);background:linear-gradient(180deg,#1a1142,#0a0f2a);border:1px solid #2a2470;border-radius:10px;padding:12px 14px;overflow:auto}
+.big-emoji{font-size:44px}
+
+@media (max-width:980px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-areas:"mission" "stage" "editor" "console" "lesson";padding:12px}
+  #stageCard{position:static;grid-row:auto}
+  header{flex-wrap:wrap;padding:10px 12px;gap:10px}
+  .hdr-level{order:3;width:100%;justify-content:flex-start}
+  .prog-bar{width:70px}
+  .editor{height:280px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg width="30" height="34" viewBox="-26 -150 60 152"><line class="o" x1="0" y1="-100" x2="0" y2="-50"/><line class="w" x1="0" y1="-100" x2="0" y2="-50"/><line class="o" x1="0" y1="-50" x2="-11" y2="0"/><line class="w" x1="0" y1="-50" x2="-11" y2="0"/><line class="o" x1="0" y1="-50" x2="12" y2="0"/><line class="w" x1="0" y1="-50" x2="12" y2="0"/><circle cx="2" cy="-122" r="21" fill="#fff" stroke="#111" stroke-width="3"/></svg>
+    <span>Py<b>Quest</b><small>l'aventure de Bit</small></span>
+  </div>
+  <div class="hdr-level"><span class="tier-pill" id="hdrTier"></span><span class="hdr-title" id="hdrTitle"></span></div>
+  <div class="prog"><span class="star-total" id="starTotal" title="Étoiles gagnées">★ 0/66</span><span id="progTxt">0/22</span><span class="prog-bar"><i id="progBar"></i></span></div>
+  <span class="pystat" id="pystat">Python : chargement…</span>
+  <button class="btn" id="btnMap">🗺 Niveaux</button>
+</header>
+
+<main>
+  <section class="card" id="mission">
+    <div class="kicker" id="missionKicker">Niveau 1</div>
+    <h2 id="missionTitle"></h2>
+    <p class="story" id="missionStory"></p>
+    <ul class="goals" id="missionGoals"></ul>
+    <div class="defis" id="missionDefis"></div>
+    <div class="api" id="missionApi"></div>
+  </section>
+
+  <section class="card" id="stageCard">
+    <div class="stage" id="stage">
+      <svg id="svg" viewBox="0 0 800 440" xmlns="http://www.w3.org/2000/svg" aria-label="Scène du niveau"></svg>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <div class="stage-tools">
+      <span class="shortcut" id="scenarioInfo"></span>
+      <button class="btn ghost" id="btnSkip" disabled>⏩ Accélérer</button>
+    </div>
+  </section>
+
+  <section class="card" id="editorCard">
+    <div class="ed-head">
+      <div class="kicker">Ton code — Bit exécute ce que tu tapes</div>
+      <button class="btn ghost" id="btnReset" title="Revenir au code de départ">↺ Réinitialiser</button>
+    </div>
+    <div class="editor">
+      <pre id="hl" aria-hidden="true"></pre>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Éditeur de code Python"></textarea>
+    </div>
+    <div class="keybar" id="keybar" aria-label="Touches rapides pour coder">
+      <button data-k="tab" title="Indenter (4 espaces)">⇥</button><button data-k="left" title="Curseur à gauche">◀</button><button data-k="right" title="Curseur à droite">▶</button>
+      <button data-k="(">(</button><button data-k=")">)</button><button data-k=":">:</button><button data-k='"'>"</button><button data-k="'">'</button>
+      <button data-k="[">[</button><button data-k="]">]</button><button data-k="{">{</button><button data-k="}">}</button>
+      <button data-k="=">=</button><button data-k=".">.</button><button data-k=",">,</button><button data-k="_">_</button>
+      <button data-k="+">+</button><button data-k="-">-</button><button data-k="*">*</button><button data-k="/">/</button><button data-k="%">%</button>
+      <button data-k="<">&lt;</button><button data-k=">">&gt;</button><button data-k="#">#</button>
+    </div>
+    <div class="ed-foot">
+      <button class="btn run" id="btnRun">▶ Exécuter</button>
+      <button class="btn" id="btnHint">💡 Indice</button>
+      <button class="btn" id="btnSol" hidden>🔑 Solution</button>
+      <span class="sp"></span>
+      <span class="shortcut">Ctrl + Entrée pour exécuter</span>
+    </div>
+    <div class="hintbox" id="hintbox"></div>
+  </section>
+
+  <section class="card" id="consoleCard">
+    <div class="kicker">Console</div>
+    <div class="console" id="console"><span class="muted">Ce que ton programme affiche apparaîtra ici.</span></div>
+  </section>
+
+  <section class="card" id="lessonCard">
+    <details class="lesson" open>
+      <summary>📘 <span id="lessonTitle">Leçon</span></summary>
+      <div class="lesson-body" id="lessonBody"></div>
+    </details>
+  </section>
+</main>
+
+<!-- Carte des niveaux -->
+<div class="modal" id="mapModal" hidden>
+  <div class="sheet">
+    <h2>🗺 Carte des niveaux</h2>
+    <p id="mapIntro">Les niveaux se débloquent un par un, dans l'ordre d'apprentissage. Termine le niveau en cours pour ouvrir le suivant. Tu peux rejouer à tout moment un niveau déjà réussi.</p>
+    <div id="mapTiers"></div>
+    <div class="savebox">
+      <div class="save-title">💾 Code de sauvegarde</div>
+      <p class="save-help">Note ce code (sur papier ou dans tes notes) : il te permet de retrouver tes niveaux réussis sur un autre téléphone ou ordinateur, ou après avoir vidé ton navigateur.</p>
+      <div class="saverow"><code id="saveCode" class="savecode">PQ-000000000-0</code><button class="btn" id="btnCopyCode">Copier</button></div>
+      <div class="saverow"><input id="restoreInput" class="saveinput" placeholder="Colle un code : PQ-XXXXXXXXX-X" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="btnRestore">Restaurer</button></div>
+      <div id="saveMsg" class="save-msg"></div>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="btnResetAll">Effacer ma progression</button>
+      <button class="btn" id="btnMapClose">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bienvenue -->
+<div class="modal" id="welcome" hidden>
+  <div class="sheet" style="max-width:620px">
+    <div class="big-emoji">👋</div>
+    <h2>Voici Bit.</h2>
+    <p>Bit est perdu loin de chez lui et doit traverser 22 mondes : un temple du désert, une grotte aux cristaux, un port, un château, la Lune, une base polaire, le cyberespace… Il a son ordinateur portable, mais c'est <b>toi</b> qui tapes le code. Chaque ligne de Python que tu écris, Bit l'exécute en direct.</p>
+    <p>22 niveaux, du tout premier <code>print()</code> jusqu'aux algorithmes et à l'analyse de logs façon SOC. Chaque niveau t'apprend une notion, et le suivant ne s'ouvre que lorsque tu as réussi le précédent.</p>
+    <p style="color:var(--muted);font-size:14px">Le code est exécuté par un vrai interpréteur Python dans ton navigateur. Ta progression est enregistrée sur cet appareil.</p>
+    <div class="row"><button class="btn run" id="btnStart">Commencer l'aventure</button></div>
+  </div>
+</div>
+
+<!-- Réussite -->
+<div class="modal" id="winModal" hidden>
+  <div class="sheet" style="max-width:560px;text-align:center">
+    <div class="big-emoji" id="winEmoji">🎉</div>
+    <h2 id="winTitle">Niveau réussi !</h2>
+    <div class="win-stars" id="winStars"></div>
+    <div id="winText"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="btnStay">Rester ici</button>
+      <button class="btn run" id="btnNext">Niveau suivant →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Solution -->
+<div class="modal" id="solModal" hidden>
+  <div class="sheet" style="max-width:640px">
+    <h2>🔑 Une solution possible</h2>
+    <p>Il existe souvent plusieurs façons d'écrire le même programme. Lis-la, comprends-la, puis essaie de la retaper toi-même : c'est comme ça qu'on apprend.</p>
+    <pre class="solution-pre" id="solPre"></pre>
+    <div class="row">
+      <button class="btn" id="btnSolClose">Fermer</button>
+      <button class="btn run" id="btnSolCopy">Mettre dans l'éditeur</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MOTEUR PYTHON (prélude) ==================== -->
+<script type="text/x-python" id="prelude">
+import sys, io, json, random, traceback, ast, inspect, itertools, re, functools, collections, time
+
+
+class GameOver(BaseException):
+    """Échec « dans l'histoire » (piège, mauvais code…), pas une erreur Python."""
+    pass
+
+
+class World:
+    def __init__(self):
+        self.actions = []
+        self.lignes = []
+        self.scene = {}
+        self.data = {}
+        self.ticks = 0
+        self.says = 0
+        self.out = ''
+        self.over = None
+        self.rng = random.Random(0)
+
+    def tick(self):
+        self.ticks += 1
+        if self.ticks > 20000:
+            self.fail("Ton programme ne s'arrête pas : plus de 20 000 actions. Une boucle infinie ?")
+
+    def act(self, *a):
+        self.tick()
+        if len(self.actions) < 400:
+            self.actions.append(list(a))
+            self.lignes.append(_ligne())
+
+    def say(self, line):
+        self.says += 1
+        if self.says <= 8:
+            self.act('say', str(line)[:90])
+
+    def fail(self, msg, *anim):
+        if anim:
+            if len(self.actions) < 420:
+                self.actions.append(list(anim))
+                self.lignes.append(_ligne())
+        if self.over is None:
+            self.over = msg
+        raise GameOver(msg)
+
+
+def _ligne():
+    f = sys._getframe(2)
+    while f is not None:
+        if f.f_code.co_filename == '<ton_code>':
+            return f.f_lineno
+        f = f.f_back
+    return None
+
+
+def _entier(n, nom):
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise TypeError(f"{nom}() attend un nombre entier, pas {type(n).__name__} ({n!r})")
+
+
+class Bit:
+    """Le héros. avancer(n), reculer(n), sauter(), attendre(), devant_porte()"""
+
+    def __init__(self, w, x=0, door=None, lasers=(), energie=None, escalier=False):
+        self._w = w
+        self.x = x
+        self.depart = x
+        self._door = door
+        self._lasers = set(lasers)
+        self._energie = energie
+        self._escalier = escalier
+        self.sauts = 0
+        self.attentes = 0
+
+    def __repr__(self):
+        return "<Bit, le héros>"
+
+    def _bloque(self):
+        if self._door is not None and self.x >= self._door:
+            if self._escalier:
+                self._w.fail("Il n'y a plus de marche : Bit est déjà tout en haut !", 'bump')
+            self._w.fail("Bit est déjà arrivé au bout du chemin : inutile d'avancer encore !", 'bump')
+
+    def avancer(self, pas=1):
+        _entier(pas, 'avancer')
+        if pas < 0:
+            raise ValueError("avancer() attend un nombre positif. Pour revenir en arrière, utilise reculer().")
+        for _ in range(pas):
+            self._bloque()
+            if self._escalier:
+                self._w.fail("Bit ne peut pas monter une marche en marchant : il doit sauter !", 'bump')
+            if self.x in self._lasers:
+                self._w.act('walk', 1)
+                self._w.fail("Zap ! Bit a traversé un laser en marchant. Il fallait sauter par-dessus.", 'zap')
+            self.x += 1
+            self._w.act('walk', 1)
+
+    def reculer(self, pas=1):
+        _entier(pas, 'reculer')
+        if pas < 0:
+            raise ValueError("reculer() attend un nombre positif.")
+        for _ in range(pas):
+            if self.x <= 0:
+                self._w.fail("Bit a reculé jusqu'au bord !", 'bump')
+            self.x -= 1
+            self._w.act('walk', -1)
+
+    def sauter(self):
+        self._bloque()
+        if self._energie is not None:
+            if self._energie <= 0:
+                self._w.fail("Bit est à bout de souffle : il ne doit sauter que par-dessus les lasers !", 'tired')
+            self._energie -= 1
+        self.sauts += 1
+        self.x += 1
+        self._w.act('jump')
+
+    def attendre(self):
+        self.attentes += 1
+        self._w.act('wait')
+
+    def devant_porte(self):
+        self._w.tick()
+        return self._door is not None and self.x == self._door
+
+    arrive = devant_porte
+
+
+class Porte:
+    def __init__(self, w, ident='porte', code=None, couleur=None, alarme=False):
+        self._w = w
+        self._id = ident
+        self._code = code
+        self.couleur = couleur
+        self._alarme = alarme
+        self.ouverte = False
+        self.essais = []
+
+    def __repr__(self):
+        return f"<Porte {'ouverte' if self.ouverte else 'fermée'}>"
+
+    def ouvrir(self):
+        if self.ouverte:
+            return
+        if self._alarme:
+            self._w.fail(f"Alarme ! Bit n'a aucune clé {self.couleur} : ce casier devait rester fermé.", 'alarm', self._id)
+        if self._code is not None:
+            self._w.fail("C'est verrouillé : il faut d'abord saisir le bon code.", 'locked', self._id)
+        self.ouverte = True
+        self._w.act('open', self._id)
+
+    def deverrouiller(self, code):
+        self.essais.append(code)
+        self._w.act('unlock', self._id, str(code)[:12])
+        if self._code is None or (code == self._code and type(code) == type(self._code)):
+            self.ouverte = True
+            self._w.act('open', self._id)
+            return
+        if str(code) == str(self._code):
+            self._w.fail(f"Code refusé : tu as donné le texte {code!r}. Le clavier attend le nombre {self._code}, sans guillemets.", 'deny', self._id)
+        self._w.fail(f"Code refusé : {code!r} n'est pas le bon code.", 'deny', self._id)
+
+    demarrer = deverrouiller
+
+
+def _court(v, n=46):
+    s = repr(v)
+    return s if len(s) <= n else s[:n - 1] + '…'
+
+
+def tester(w, label, calcul, attendu, egal=None):
+    try:
+        r = calcul()
+    except GameOver:
+        raise
+    except Exception as e:
+        w.act('test', f"{label} → {type(e).__name__}", False)
+        w.fail(f"{label} a provoqué une erreur : {type(e).__name__}: {e}")
+    ok = egal(r, attendu) if egal else (r == attendu and type(r) == type(attendu))
+    w.act('test', f"{label} → {_court(r)}", bool(ok))
+    if not ok:
+        if r is None and attendu is not None:
+            w.fail(f"{label} renvoie None. As-tu oublié return ? (print affiche une valeur mais ne la renvoie pas)")
+        w.fail(f"{label} devait donner {_court(attendu, 90)}, mais a donné {_court(r, 90)}.")
+    return r
+
+
+def verifier(w, label, condition, message):
+    w.act('test', label, bool(condition))
+    if not condition:
+        w.fail(message)
+
+
+def fonction(ns, nom, debut):
+    f = ns.get(nom)
+    if f is None:
+        raise GameOver(f"Je ne trouve pas « {nom} ». Commence par : {debut}")
+    if not callable(f):
+        raise GameOver(f"« {nom} » existe, mais ce n'est pas une fonction.")
+    return f
+
+
+class _Out(io.TextIOBase):
+    def __init__(self, w):
+        self.w = w
+        self.buf = ''
+        self.parts = []
+        self.size = 0
+
+    def writable(self):
+        return True
+
+    def write(self, s):
+        s = str(s)
+        self.size += len(s)
+        if self.size < 20000:
+            self.parts.append(s)
+        self.buf += s
+        while '\n' in self.buf:
+            line, self.buf = self.buf.split('\n', 1)
+            self.w.say(line)
+        return len(s)
+
+    def flush(self):
+        if self.buf:
+            self.w.say(self.buf)
+            self.buf = ''
+
+
+def _fmt(e):
+    line = None
+    if isinstance(e, SyntaxError) and e.filename == '<ton_code>':
+        line = e.lineno
+    for fr in traceback.extract_tb(e.__traceback__):
+        if fr.filename == '<ton_code>':
+            line = fr.lineno
+    msg = (e.msg or '') if isinstance(e, SyntaxError) else str(e)
+    return {'type': type(e).__name__, 'msg': msg, 'line': line}
+
+
+def _garde(secondes=4.0):
+    fin = time.time() + secondes
+    compte = [0]
+
+    def local(frame, ev, arg):
+        compte[0] += 1
+        if compte[0] % 2000 == 0 and time.time() > fin:
+            raise GameOver("Ton programme tourne depuis trop longtemps : il y a sûrement une boucle infinie. Vérifie que la condition de ton while finit par devenir fausse.")
+        return local
+
+    def globale(frame, ev, arg):
+        if frame.f_code.co_filename == '<ton_code>':
+            return local
+        return None
+    return globale
+
+
+def _env():
+    return {k: v for k, v in globals().items() if not k.startswith('__')}
+
+
+def lancer(code, niveau_src, n, graine):
+    L = _env()
+    exec(niveau_src, L)
+    res = []
+    for i in range(int(n)):
+        rng = random.Random(int(graine) * 1000 + i)
+        w = World()
+        w.rng = rng
+        ns = {'__name__': '__main__'}
+        ns.update(L['setup'](w, rng, i))
+        out = _Out(w)
+        old = sys.stdout
+        sys.stdout = out
+        err = None
+        ok = False
+        msg = ''
+        try:
+            prog = compile(code, '<ton_code>', 'exec')
+            sys.settrace(_garde())
+            exec(prog, ns)
+        except GameOver as e:
+            msg = str(e)
+        except BaseException as e:
+            err = _fmt(e)
+        finally:
+            sys.settrace(None)
+            try:
+                out.flush()
+            except GameOver:
+                pass
+            sys.stdout = old
+        w.out = ''.join(out.parts)
+        if w.over and not msg:
+            msg = w.over
+        if err is None and not msg:
+            out2 = _Out(w)
+            sys.stdout = out2
+            try:
+                sys.settrace(_garde())
+                ok, msg = L['check'](w, ns, code, i)
+            except GameOver as e:
+                ok, msg = False, str(e)
+            except RecursionError as e:
+                ok, msg = False, "Ta fonction s'appelle elle-même sans fin (RecursionError) : il manque un cas de base."
+            except Exception as e:
+                ok, msg = False, f"Erreur pendant la vérification : {type(e).__name__}: {e}"
+            finally:
+                sys.settrace(None)
+                sys.stdout = old
+            w.out += ''.join(out2.parts)
+        res.append({'ok': bool(ok), 'msg': msg, 'err': err, 'out': w.out[-5000:],
+                    'actions': w.actions, 'lignes': w.lignes, 'scene': w.scene, 'i': i})
+        if not ok:
+            break
+    return json.dumps(res, ensure_ascii=False, default=str)
+
+
+def apercu(niveau_src, graine):
+    L = _env()
+    exec(niveau_src, L)
+    w = World()
+    w.rng = random.Random(int(graine) * 1000)
+    L['setup'](w, w.rng, 0)
+    return json.dumps(w.scene, ensure_ascii=False, default=str)
+</script>
+
+<!-- ==================== NIVEAUX ==================== -->
+<script id="levels">
+const TIERS = {
+  deb: { name: 'Débutant', color: '#4ade80' },
+  int: { name: 'Intermédiaire', color: '#38bdf8' },
+  adv: { name: 'Avancé', color: '#c084fc' },
+  exp: { name: 'Expert', color: '#fb7185' }
+};
+
+const LEVELS = [
+/* ---------------------------------------------------------------- 1 */
+{ id: 1, tier: 'deb', title: "Le sol s'effondre", concept: "Appeler une méthode",
+  story: "Le sol s'écroule derrière Bit ! Il ne lui reste qu'un bout de corniche et une porte verte. Vite, tape la commande qui ouvre la porte.",
+  goals: ["Ouvre la porte : <code>porte.ouvrir()</code>"],
+  api: [["porte.ouvrir()", "ouvre la porte"]],
+  lesson: "En Python, les objets savent faire des actions : ce sont leurs <b>méthodes</b>. On les déclenche avec un point puis des parenthèses : <code>objet.methode()</code>. Sans les parenthèses, rien ne se passe : tu nommes l'action sans la lancer.",
+  example: "lampe.allumer()\nradio.jouer()",
+  starter: "# le sol s'effondre\n# passe par la porte\n# \n",
+  hints: ["L'objet s'appelle porte, et l'action s'appelle ouvrir.", "Un point entre l'objet et la méthode, puis des parenthèses à la fin."],
+  solution: "porte.ouvrir()\n",
+  n: 1, scene: { start: 8, door: 9, falling: true },
+  py: String.raw`
+def setup(w, rng, i):
+    w.scene = {'start': 8, 'door': 9, 'falling': True}
+    w.data['porte'] = p = Porte(w)
+    return {'porte': p, 'bit': Bit(w, 8, door=9)}
+
+def check(w, ns, src, i):
+    if w.data['porte'].ouverte:
+        return True, "La porte s'ouvre : Bit s'échappe juste à temps !"
+    if re.search(r'porte\s*\.\s*ouvrir\s*($|[^\s(])', src, re.M):
+        return False, "Tu as écrit porte.ouvrir sans parenthèses : Python nomme l'action sans la lancer. Ajoute () à la fin."
+    return False, "La porte est toujours fermée… Il faut appeler sa méthode ouvrir."
+`},
+/* ---------------------------------------------------------------- 2 */
+{ id: 2, tier: 'deb', title: "Le mot de passe", concept: "Afficher avec print()",
+  story: "Au cœur d'un temple du désert, un robot gardien protège un portail magique. Il ne laisse passer que ceux qui prononcent le mot de passe. Bit parle grâce à <code>print()</code>.",
+  goals: ["Fais dire exactement <code>Bonjour Python</code> à Bit"],
+  api: [["print(...)", "fait parler Bit"]],
+  lesson: "<code>print()</code> affiche ce qu'on lui donne. Un texte (une <b>chaîne de caractères</b>) s'écrit entre guillemets, simples ou doubles. Sans guillemets, Python croit que c'est le nom d'une variable et ne le trouve pas.",
+  example: "print(\"Salut !\")\nprint('Ça marche aussi')\nprint(2 + 3)   # affiche 5",
+  starter: "# un gardien bloque le passage\n# il attend le mot de passe : Bonjour Python\n# fais parler Bit avec print\n",
+  hints: ["Le texte doit être entre guillemets, à l'intérieur des parenthèses de print.", "Attention aux majuscules : B de Bonjour et P de Python."],
+  solution: "print(\"Bonjour Python\")\n",
+  n: 1, scene: { start: 6, door: 10, npcs: [{ id: 'garde', kind: 'robot', pos: 8 }] },
+  py: String.raw`
+def setup(w, rng, i):
+    w.scene = {'start': 6, 'door': 10, 'npcs': [{'id': 'garde', 'kind': 'robot', 'pos': 8}]}
+    w.act('psay', 'garde', 'Halte ! Le mot de passe ?')
+    return {'bit': Bit(w, 6, door=10)}
+
+def check(w, ns, src, i):
+    lignes = [l.strip() for l in w.out.splitlines() if l.strip()]
+    if 'Bonjour Python' in lignes:
+        w.act('psay', 'garde', 'Mot de passe correct. Passe !')
+        return True, "Le gardien s'écarte : Bit peut passer."
+    if not lignes:
+        w.act('psay', 'garde', "… Je n'ai rien entendu.")
+        return False, "Bit n'a rien dit. Pour le faire parler, utilise print(...)."
+    if any(l.lower().strip('"\' ') == 'bonjour python' for l in lignes):
+        w.act('psay', 'garde', 'Presque… vérifie chaque lettre !')
+        return False, "Presque ! Le mot de passe doit être exactement « Bonjour Python » : majuscules comprises, sans rien en plus."
+    w.act('psay', 'garde', 'Mauvais mot de passe !')
+    return False, f"Bit a dit « {lignes[-1][:60]} », mais le mot de passe est « Bonjour Python »."
+`},
+/* ---------------------------------------------------------------- 3 */
+{ id: 3, tier: 'deb', title: "Le clavier à code", concept: "Les variables",
+  story: "Au fond d'une grotte de cristaux, Bit découvre un coffre au trésor protégé par un clavier. Le code est 1234, mais le système exige qu'il soit d'abord rangé dans une variable nommée <code>code</code>.",
+  goals: ["Crée une variable <code>code</code> qui vaut <code>1234</code>", "Déverrouille le coffre : <code>coffre.deverrouiller(code)</code>"],
+  api: [["coffre.deverrouiller(code)", "tape le code sur le clavier"]],
+  lesson: "Une <b>variable</b> est une étiquette posée sur une valeur. On la crée avec <code>=</code> : <code>age = 17</code>. Ensuite, on utilise son nom à la place de la valeur. Attention : <code>1234</code> est un nombre, alors que <code>\"1234\"</code> est un texte.",
+  example: "score = 10\nprint(score)        # 10\nscore = score + 5\nprint(score)        # 15",
+  starter: "# un clavier protège le coffre\n# range le code 1234 dans une variable nommée code\n# puis déverrouille le coffre\n",
+  hints: ["Une variable se crée avec le signe = : nom = valeur", "Ensuite, donne la variable à la méthode : coffre.deverrouiller(code)"],
+  solution: "code = 1234\ncoffre.deverrouiller(code)\n",
+  n: 1, scene: { start: 8, door: 10, keypad: true },
+  py: String.raw`
+def setup(w, rng, i):
+    w.scene = {'start': 8, 'door': 10, 'keypad': True}
+    w.data['porte'] = p = Porte(w, code=1234)
+    return {'coffre': p, 'bit': Bit(w, 8, door=10)}
+
+def check(w, ns, src, i):
+    if 'code' not in ns:
+        return False, "Il manque la variable code. Crée-la avec : code = 1234"
+    c = ns['code']
+    if c == '1234':
+        return False, "code contient le texte '1234' (entre guillemets). Le clavier attend le nombre 1234, sans guillemets."
+    if c != 1234:
+        return False, f"code vaut {_court(c)}, mais le clavier attend 1234."
+    if not w.data['porte'].ouverte:
+        return False, "La variable est prête ! Il reste à l'utiliser : coffre.deverrouiller(code)"
+    return True, "Clic ! Le coffre s'ouvre : un trésor !"
+`},
+/* ---------------------------------------------------------------- 4 */
+{ id: 4, tier: 'deb', title: "Le ravin", concept: "Calculer avec des variables",
+  story: "Bit veut planter son drapeau au sommet de la montagne, mais un ravin coupe le chemin. Sa largeur est rangée dans la variable <code>ravin</code>, et elle change à chaque tentative. Pour tenir, le pont doit dépasser d'1 mètre de chaque côté.",
+  goals: ["Construis un pont de la largeur du ravin + 2 m : <code>pont.construire(...)</code>", "Ton code est testé sur 3 ravins différents : n'écris pas un nombre fixe"],
+  api: [["ravin", "largeur du ravin, en mètres"], ["pont.construire(longueur)", "pose un pont"]],
+  lesson: "Python calcule comme une calculatrice : <code>+ - * /</code>, mais aussi <code>//</code> (division entière, arrondie vers le bas : <code>-7 // 2</code> donne <code>-4</code>), <code>%</code> (reste) et <code>**</code> (puissance). On peut calculer avec des variables : le résultat suit leur valeur, quelle qu'elle soit.",
+  example: "largeur = 5\nprint(largeur * 2 + 1)   # 11\nprint(17 // 5, 17 % 5)   # 3 2",
+  starter: "# un ravin bloque le chemin\n# sa largeur est dans la variable ravin\n# le pont doit faire 1 m de plus de chaque côté\nprint(ravin)\n",
+  hints: ["Un mètre de chaque côté, ça fait 2 mètres en plus au total.", "Tu peux mettre un calcul directement entre les parenthèses : pont.construire(ravin + ...)"],
+  solution: "pont.construire(ravin + 2)\n",
+  n: 3, scene: { start: 5, door: 10, gap: [6, 9], ravin: '?' },
+  py: String.raw`
+class Pont:
+    def __init__(self, w, ravin):
+        self._w = w
+        self._ravin = ravin
+        self.longueur = None
+    def __repr__(self):
+        return '<Pont>'
+    def construire(self, longueur):
+        if isinstance(longueur, bool) or not isinstance(longueur, (int, float)):
+            raise TypeError(f"construire() attend un nombre, pas {type(longueur).__name__}")
+        self.longueur = longueur
+        self._w.act('build', longueur, self._ravin + 2)
+
+def setup(w, rng, i):
+    r = [rng.randint(2, 4), rng.randint(5, 7), rng.randint(8, 9)][i]
+    w.scene = {'start': 5, 'door': 10, 'gap': [6, 9], 'ravin': r}
+    w.data['pont'] = p = Pont(w, r)
+    return {'pont': p, 'ravin': r, 'bit': Bit(w, 5, door=10)}
+
+def check(w, ns, src, i):
+    p = w.data['pont']
+    r = p._ravin
+    if p.longueur is None:
+        return False, "Aucun pont construit. Appelle pont.construire(...) avec la bonne longueur."
+    if p.longueur == r + 2:
+        return True, f"Ravin de {r} m, pont de {r + 2} m : il repose bien sur les deux bords !"
+    if p.longueur == r:
+        return False, f"Ton pont fait {r} m, pile la largeur du ravin : il n'a aucun appui et tombe ! Ajoute 1 m de chaque côté."
+    return False, f"Cette fois, le ravin mesurait {r} m : il fallait un pont de {r + 2} m, le tien fait {p.longueur} m. Utilise la variable ravin plutôt qu'un nombre fixe."
+`},
+/* ---------------------------------------------------------------- 5 */
+{ id: 5, tier: 'deb', title: "Le badge", concept: "Les méthodes de texte",
+  story: "Dans la ville du futur, le dernier train de nuit va partir ! Le terminal de la gare lit le badge de Bit, mais le badge est mal imprimé : des espaces en trop, des majuscules et des minuscules mélangées. Le terminal veut le nom propre, en MAJUSCULES.",
+  goals: ["Nettoie <code>badge</code> : sans espaces autour, tout en majuscules", "Envoie-le : <code>terminal.connexion(...)</code>"],
+  api: [["badge", "le texte du badge"], ["terminal.connexion(nom)", "s'identifie"]],
+  lesson: "Les textes ont leurs propres méthodes : <code>.upper()</code> (majuscules), <code>.lower()</code> (minuscules), <code>.strip()</code> (enlève les espaces autour), <code>.replace(a, b)</code>… Chacune renvoie un <i>nouveau</i> texte, et on peut les enchaîner.",
+  example: "mot = \"  SaLuT  \"\nprint(mot.strip())           # 'SaLuT'\nprint(mot.strip().lower())   # 'salut'",
+  starter: "# le badge est mal imprimé\n# le terminal veut le nom sans espaces autour, en MAJUSCULES\nprint(repr(badge))\n",
+  hints: ["Deux méthodes de texte suffisent : une pour les espaces, une pour les majuscules.", "On peut enchaîner : badge.strip().upper()"],
+  solution: "nom_propre = badge.strip().upper()\nterminal.connexion(nom_propre)\n",
+  n: 3, scene: { start: 6, door: 10, npcs: [{ id: 'kiosque', kind: 'kiosk', pos: 8 }] },
+  py: String.raw`
+class Terminal:
+    def __init__(self, w, attendu):
+        self._w = w
+        self._attendu = attendu
+        self.recu = None
+    def __repr__(self):
+        return '<Terminal>'
+    def connexion(self, nom):
+        self.recu = nom
+        self._w.act('psay', 'kiosque', '> ' + str(nom)[:22])
+
+NOMS = ['bit', 'ada', 'linus', 'grace', 'alan', 'margaret', 'guido']
+
+def setup(w, rng, i):
+    nom = rng.choice(NOMS)
+    sale = ''.join(c.upper() if rng.random() < .5 else c for c in nom)
+    if sale == nom.upper():
+        sale = nom
+    badge = ' ' * rng.randint(1, 3) + sale + ' ' * rng.randint(1, 3)
+    w.data['t'] = t = Terminal(w, nom.upper())
+    w.scene = {'start': 6, 'door': 10, 'npcs': [{'id': 'kiosque', 'kind': 'kiosk', 'pos': 8}]}
+    return {'badge': badge, 'terminal': t, 'bit': Bit(w, 6, door=10)}
+
+def check(w, ns, src, i):
+    t = w.data['t']
+    att = t._attendu
+    if t.recu is None:
+        return False, "Le terminal attend toujours : appelle terminal.connexion(...)."
+    if t.recu == att:
+        w.act('psay', 'kiosque', 'ACCÈS AUTORISÉ')
+        return True, f"Badge « {att} » reconnu !"
+    w.act('psay', 'kiosque', 'ACCÈS REFUSÉ')
+    if isinstance(t.recu, str):
+        if t.recu.strip() == att:
+            return False, "Il reste des espaces autour du nom. La méthode .strip() les enlève."
+        if t.recu.upper() == att or t.recu.strip().upper() == att:
+            return False, "Le nom doit être entièrement en MAJUSCULES : regarde la méthode .upper()."
+    return False, f"Le terminal attendait {att!r} et a reçu {_court(t.recu)}."
+`},
+/* ---------------------------------------------------------------- 6 */
+{ id: 6, tier: 'deb', title: "Le rapport", concept: "Les f-strings",
+  story: "Une montgolfière attend Bit dans la prairie. Avant le décollage, le robot contrôleur exige un rapport d'une ligne, au format exact <code>Agent &lt;nom&gt; : salle &lt;salle&gt;</code>. Le nom et le numéro changent à chaque fois.",
+  goals: ["Affiche le rapport, par exemple <code>Agent Ada : salle 42</code>", "Utilise les variables <code>nom</code> (texte) et <code>salle</code> (nombre)"],
+  api: [["nom", "le nom de l'agent"], ["salle", "le numéro de salle"], ["print(...)", "fait parler Bit"]],
+  lesson: "Une <b>f-string</b> (un <code>f</code> juste avant les guillemets) insère des variables dans un texte grâce aux accolades : <code>f\"Bonjour {prenom}\"</code>. C'est plus simple que d'additionner des morceaux, et ça marche aussi avec les nombres (alors que <code>\"a\" + 5</code> provoque une erreur).",
+  example: "prenom = \"Ada\"\nage = 36\nprint(f\"{prenom} a {age} ans\")",
+  starter: "# le robot attend un rapport au format :\n# Agent <nom> : salle <salle>\n",
+  hints: ["Mets un f devant les guillemets, puis les variables entre accolades.", "Respecte exactement les espaces autour des deux-points."],
+  solution: "print(f\"Agent {nom} : salle {salle}\")\n",
+  n: 3, scene: { start: 6, door: 10, npcs: [{ id: 'garde', kind: 'robot', pos: 8 }] },
+  py: String.raw`
+def setup(w, rng, i):
+    nom = rng.choice(['Bit', 'Ada', 'Linus', 'Grace', 'Alan', 'Guido'])
+    salle = rng.randint(2, 99)
+    w.data['attendu'] = f"Agent {nom} : salle {salle}"
+    w.scene = {'start': 6, 'door': 10, 'npcs': [{'id': 'garde', 'kind': 'robot', 'pos': 8}]}
+    w.act('psay', 'garde', 'Ton rapport, agent ?')
+    return {'nom': nom, 'salle': salle, 'bit': Bit(w, 6, door=10)}
+
+def check(w, ns, src, i):
+    att = w.data['attendu']
+    lignes = [l.rstrip() for l in w.out.splitlines() if l.strip()]
+    if att in lignes:
+        w.act('psay', 'garde', 'Rapport reçu. Passe.')
+        return True, "Rapport conforme !"
+    w.act('psay', 'garde', 'Format incorrect !')
+    if not lignes:
+        return False, "Bit n'a rien dit. Affiche le rapport avec print(...)."
+    return False, f"Le rapport attendu était « {att} », mais Bit a dit « {lignes[-1][:60]} »."
+`},
+/* ---------------------------------------------------------------- 7 */
+{ id: 7, tier: 'deb', title: "Le feu de sécurité", concept: "Conditions if / elif / else",
+  story: "Au port, un feu de signalisation règle l'accès au quai où attend le bateau. Sa couleur, rangée dans <code>feu</code>, change à chaque essai. Bit doit réagir correctement à chacune.",
+  goals: ["<code>\"vert\"</code> → <code>bit.avancer(3)</code>", "<code>\"orange\"</code> → <code>bit.attendre()</code>", "<code>\"rouge\"</code> → <code>bit.reculer(1)</code>"],
+  api: [["feu", "\"vert\", \"orange\" ou \"rouge\""], ["bit.avancer(n)", ""], ["bit.attendre()", ""], ["bit.reculer(n)", ""]],
+  lesson: "<code>if</code> exécute un bloc seulement si une condition est vraie. <code>elif</code> teste une autre condition, <code>else</code> attrape tout le reste. On compare avec <code>==</code> (deux signes égal). La ligne se termine par <code>:</code> et le contenu du bloc est décalé vers la droite, toujours du même nombre d'espaces (4 par convention).",
+  example: "meteo = \"pluie\"\nif meteo == \"soleil\":\n    print(\"Lunettes !\")\nelif meteo == \"pluie\":\n    print(\"Parapluie !\")\nelse:\n    print(\"On verra\")",
+  starter: "# le feu peut être vert, orange ou rouge\n# vert : avance de 3 / orange : attends / rouge : recule de 1\nprint(feu)\n",
+  hints: ["Commence par : if feu == \"vert\":", "Trois cas : un if, un elif et un else. N'oublie pas les : et le décalage de 4 espaces."],
+  solution: "if feu == \"vert\":\n    bit.avancer(3)\nelif feu == \"orange\":\n    bit.attendre()\nelse:\n    bit.reculer(1)\n",
+  n: 3, scene: { start: 7, door: 10, feu: 'vert', npcs: [{ id: 'feu', kind: 'light', pos: 9 }] },
+  py: String.raw`
+def setup(w, rng, i):
+    feu = ['vert', 'orange', 'rouge'][i]
+    w.scene = {'start': 7, 'door': 10, 'feu': feu, 'npcs': [{'id': 'feu', 'kind': 'light', 'pos': 9}]}
+    w.data['feu'] = feu
+    w.data['bit'] = b = Bit(w, 7, door=10)
+    return {'feu': feu, 'bit': b}
+
+def check(w, ns, src, i):
+    feu = w.data['feu']
+    b = w.data['bit']
+    d = b.x - b.depart
+    fait = "n'a pas bougé" if d == 0 else (f"a avancé de {d}" if d > 0 else f"a reculé de {-d}")
+    if feu == 'vert':
+        if d == 3:
+            return True, "Feu vert : Bit avance de 3 cases."
+        return False, f"Feu vert : Bit devait avancer de 3 cases, mais il {fait}."
+    if feu == 'orange':
+        if d == 0 and b.attentes >= 1:
+            return True, "Feu orange : Bit attend sagement."
+        if d == 0:
+            return False, "Feu orange : Bit n'a pas bougé, mais il devait appeler bit.attendre()."
+        return False, f"Feu orange : Bit devait attendre sur place, mais il {fait}."
+    if d == -1:
+        return True, "Feu rouge : Bit recule d'une case."
+    return False, f"Feu rouge : Bit devait reculer d'une case, mais il {fait}."
+`},
+/* ---------------------------------------------------------------- 8 */
+{ id: 8, tier: 'deb', title: "L'escalier", concept: "La boucle for",
+  story: "Bit doit allumer le phare en haut de la tour du château. Il monte une marche à chaque saut. Le nombre de marches (<code>marches</code>) change à chaque essai, et recopier la même ligne 8 fois, ce n'est pas très pro.",
+  goals: ["Fais sauter Bit exactement <code>marches</code> fois", "Utilise une boucle <code>for</code>"],
+  api: [["marches", "nombre de marches"], ["bit.sauter()", "monte une marche"]],
+  lesson: "<code>for i in range(n):</code> répète le bloc décalé <code>n</code> fois. À chaque tour, <code>i</code> vaut 0, puis 1, 2… jusqu'à n-1. C'est le moyen de ne jamais recopier la même ligne.",
+  example: "for i in range(3):\n    print(\"Tour numéro\", i)",
+  starter: "# l'escalier a un nombre de marches variable\n# un saut = une marche\nprint(marches)\n",
+  hints: ["range(marches) produit exactement « marches » tours de boucle.", "for i in range(marches):  puis, décalé de 4 espaces, l'action à répéter."],
+  solution: "for i in range(marches):\n    bit.sauter()\n",
+  n: 3, scene: { start: 4, door: 10, stairs: 6 },
+  py: String.raw`
+def setup(w, rng, i):
+    m = [rng.randint(3, 5), rng.randint(6, 8), rng.randint(4, 8)][i]
+    s = 10 - m
+    w.scene = {'start': s, 'door': 10, 'stairs': m}
+    w.data['m'] = m
+    w.data['bit'] = b = Bit(w, s, door=10, escalier=True)
+    return {'marches': m, 'bit': b}
+
+def check(w, ns, src, i):
+    b = w.data['bit']
+    m = w.data['m']
+    if b.sauts < m:
+        return False, f"Bit a sauté {b.sauts} fois, mais il y avait {m} marches."
+    if not re.search(r'\bfor\b', src):
+        return False, "Bit est en haut… mais sans boucle for ! Le but de ce niveau est justement d'en utiliser une."
+    return True, f"{m} marches, {m} sauts : Bit est en haut !"
+`},
+/* ---------------------------------------------------------------- 9 */
+{ id: 9, tier: 'int', title: "Le couloir sombre", concept: "La boucle while",
+  story: "La nuit est tombée sur la forêt : impossible de savoir à combien de pas se trouve le campement. Heureusement, Bit peut vérifier s'il est arrivé avec <code>bit.arrive()</code>.",
+  goals: ["Fais avancer Bit <b>tant qu'</b>il n'est pas arrivé au campement", "Utilise une boucle <code>while</code>"],
+  api: [["bit.avancer(1)", "un pas"], ["bit.arrive()", "True s'il est arrivé, sinon False"]],
+  lesson: "<code>while condition:</code> répète le bloc <i>tant que</i> la condition est vraie. C'est idéal quand on ne connaît pas le nombre de tours à l'avance. <code>not</code> inverse une condition. Attention : si la condition ne devient jamais fausse, la boucle tourne à l'infini !",
+  example: "energie = 3\nwhile energie > 0:\n    print(\"Encore !\")\n    energie = energie - 1\nprint(\"Fini\")",
+  starter: "# forêt dans le noir : distance inconnue\n# bit.arrive() vaut True quand Bit est au campement\n",
+  hints: ["La condition : « Bit n'est pas arrivé », soit not bit.arrive()", "Dans la boucle, un seul pas à la fois : bit.avancer(1)"],
+  solution: "while not bit.arrive():\n    bit.avancer(1)\n",
+  n: 3, scene: { start: 3, door: 10, dark: true },
+  py: String.raw`
+def setup(w, rng, i):
+    d = [rng.randint(3, 5), rng.randint(6, 8), rng.randint(9, 10)][i]
+    s = 10 - d
+    w.scene = {'start': s, 'door': 10, 'dark': True}
+    w.data['bit'] = b = Bit(w, s, door=10)
+    return {'bit': b}
+
+def check(w, ns, src, i):
+    b = w.data['bit']
+    if b.x != 10:
+        return False, f"Bit s'est arrêté à {10 - b.x} pas du campement. Il doit continuer tant qu'il n'y est pas."
+    if not re.search(r'\bwhile\b', src):
+        return False, "Bit est arrivé… mais sans boucle while ! Ici la distance change : utilise while."
+    return True, "Bit a trouvé le campement dans le noir ! Il allume le feu."
+`},
+/* ---------------------------------------------------------------- 10 */
+{ id: 10, tier: 'int', title: "Le couloir piégé", concept: "Parcourir une liste",
+  story: "Dans le laboratoire, l'ordinateur central est au bout d'un couloir coupé par des lasers. La liste <code>couloir</code> décrit chaque passage : <code>\"libre\"</code> ou <code>\"laser\"</code>. Bit doit sauter par-dessus les lasers… mais il n'a d'énergie que pour ceux-là : pas un saut de plus.",
+  goals: ["Parcours la liste <code>couloir</code> case par case", "<code>\"laser\"</code> → <code>bit.sauter()</code> ; <code>\"libre\"</code> → <code>bit.avancer(1)</code>"],
+  api: [["couloir", "liste de \"libre\" / \"laser\""], ["bit.sauter()", ""], ["bit.avancer(1)", ""]],
+  lesson: "Une <b>liste</b> range plusieurs valeurs dans l'ordre : <code>[\"a\", \"b\", \"c\"]</code>. <code>for element in liste:</code> parcourt chaque élément, qu'on peut tester avec un <code>if</code>. <code>len(liste)</code> donne sa taille et <code>liste[0]</code> son premier élément.",
+  example: "fruits = [\"pomme\", \"kiwi\", \"poire\"]\nfor f in fruits:\n    if f == \"kiwi\":\n        print(\"Vert !\")\n    else:\n        print(f)",
+  starter: "# couloir contient \"libre\" ou \"laser\" pour chaque passage\nprint(couloir)\n",
+  hints: ["for case in couloir:  puis un if à l'intérieur.", "Dans la boucle : if case == \"laser\": ... else: ..."],
+  solution: "for case in couloir:\n    if case == \"laser\":\n        bit.sauter()\n    else:\n        bit.avancer(1)\n",
+  n: 3, scene: { start: 3, door: 10, lasers: [] },
+  py: String.raw`
+def setup(w, rng, i):
+    L = rng.randint(5, 8)
+    while True:
+        cases = [rng.choice(['libre', 'laser']) for _ in range(L)]
+        if 'laser' in cases and 'libre' in cases:
+            break
+    s = 10 - L
+    lasers = [s + k for k, c in enumerate(cases) if c == 'laser']
+    w.scene = {'start': s, 'door': 10, 'lasers': lasers}
+    w.data['bit'] = b = Bit(w, s, door=10, lasers=lasers, energie=len(lasers))
+    return {'couloir': cases, 'bit': b}
+
+def check(w, ns, src, i):
+    b = w.data['bit']
+    if b.x == 10:
+        return True, "Aucun laser touché : Bit atteint l'ordinateur central !"
+    return False, f"Bit s'est arrêté avant la fin du couloir (il reste {10 - b.x} passage(s))."
+`},
+/* ---------------------------------------------------------------- 11 */
+{ id: 11, tier: 'int', title: "Le robot traducteur", concept: "Les fonctions",
+  story: "Dans l'usine, un petit robot ne comprend que les mots à l'envers. Écris-lui une fonction <code>inverser(mot)</code> qui renvoie le mot retourné. Le robot testeur la vérifiera sur plusieurs mots… et le petit robot deviendra l'ami de Bit.",
+  goals: ["Définis <code>def inverser(mot):</code>", "Elle doit <b>renvoyer</b> (<code>return</code>) le mot à l'envers : <code>\"python\"</code> → <code>\"nohtyp\"</code>"],
+  api: [["def … : / return", "créer une fonction"]],
+  lesson: "<code>def nom(parametres):</code> crée une <b>fonction</b>, un bloc réutilisable. <code>return</code> renvoie le résultat à celui qui l'appelle. Attention : <code>print</code> affiche, mais ne renvoie rien. Astuce : <code>texte[::-1]</code> donne le texte à l'envers (une « tranche » avec un pas de -1).",
+  example: "def double(x):\n    return x * 2\n\nresultat = double(21)\nprint(resultat)   # 42",
+  starter: "# le robot appellera inverser(\"python\") et attend \"nohtyp\"\n\ndef inverser(mot):\n    # à toi de jouer\n    pass\n\nprint(inverser(\"python\"))\n",
+  hints: ["Remplace pass par une ligne qui commence par return.", "La tranche mot[::-1] parcourt le texte à l'envers."],
+  solution: "def inverser(mot):\n    return mot[::-1]\n\nprint(inverser(\"python\"))\n",
+  n: 1, scene: { start: 2, door: 10, screen: 'Robot traducteur — tests', npcs: [{ id: 'robot', kind: 'robot', pos: 5 }] },
+  py: String.raw`
+def setup(w, rng, i):
+    w.scene = {'start': 2, 'door': 10, 'screen': 'Robot traducteur — tests', 'npcs': [{'id': 'robot', 'kind': 'robot', 'pos': 5}]}
+    return {'bit': Bit(w, 2, door=10)}
+
+def check(w, ns, src, i):
+    f = fonction(ns, 'inverser', 'def inverser(mot):')
+    for mot in ['python', 'radar', 'Bit', 'abc def', '']:
+        tester(w, f"inverser({mot!r})", lambda: f(mot), mot[::-1])
+    w.act('psay', 'robot', 'Traductions validées !')
+    return True, "Le robot a validé toutes tes traductions."
+`},
+/* ---------------------------------------------------------------- 12 */
+{ id: 12, tier: 'int', title: "Les casiers", concept: "Les dictionnaires",
+  story: "Au musée, le trophée est gardé par une rangée de casiers colorés. Le dictionnaire <code>cles</code> indique combien de clés Bit possède pour chaque couleur. Ouvre uniquement les casiers dont il a au moins une clé, sinon l'alarme se déclenche.",
+  goals: ["Parcours <code>cles</code> (couleur → nombre de clés)", "Ouvre <code>casiers[couleur]</code> seulement si le nombre est supérieur à 0"],
+  api: [["cles", "dict couleur → nombre"], ["casiers[couleur].ouvrir()", "ouvre un casier"]],
+  lesson: "Un <b>dictionnaire</b> associe des clés à des valeurs : <code>{\"rouge\": 2, \"bleu\": 0}</code>. On lit une valeur avec <code>d[\"rouge\"]</code>. La boucle <code>for k, v in d.items():</code> parcourt toutes les paires clé/valeur.",
+  example: "stock = {\"pommes\": 3, \"kiwis\": 0}\nprint(stock[\"pommes\"])        # 3\nfor fruit, n in stock.items():\n    if n > 0:\n        print(fruit, \"disponible\")",
+  starter: "# cles : combien de clés pour chaque couleur\n# casiers : un casier par couleur\nprint(cles)\n",
+  hints: ["for couleur, nombre in cles.items():", "Dans la boucle : if nombre > 0:  puis  casiers[couleur].ouvrir()"],
+  solution: "for couleur, nombre in cles.items():\n    if nombre > 0:\n        casiers[couleur].ouvrir()\n",
+  n: 3, scene: { start: 4, door: 10, casiers: { rouge: '?', bleu: '?', vert: '?', jaune: '?' } },
+  py: String.raw`
+COULEURS = ['rouge', 'bleu', 'vert', 'jaune']
+
+def setup(w, rng, i):
+    while True:
+        cles = {c: rng.choice([0, 0, 1, 2, 3]) for c in COULEURS}
+        v = list(cles.values())
+        if 0 in v and any(v):
+            break
+    casiers = {c: Porte(w, 'casier-' + c, couleur=c, alarme=(n == 0)) for c, n in cles.items()}
+    w.data['cles'] = dict(cles)
+    w.data['casiers'] = casiers
+    w.scene = {'start': 4, 'door': 10, 'casiers': dict(cles)}
+    return {'cles': cles, 'casiers': dict(casiers), 'bit': Bit(w, 4, door=10)}
+
+def check(w, ns, src, i):
+    manquants = [c for c, n in w.data['cles'].items() if n > 0 and not w.data['casiers'][c].ouverte]
+    if manquants:
+        return False, "Il reste des casiers à ouvrir : " + ', '.join(manquants) + "."
+    return True, "Tous les bons casiers sont ouverts, sans déclencher l'alarme !"
+`},
+/* ---------------------------------------------------------------- 13 */
+{ id: 13, tier: 'int', title: "Le radar", concept: "Les compréhensions de liste",
+  story: "Sur la Lune, la fusée de Bit attend le feu vert de la base. Le radar capte des signaux positifs et négatifs. La base ne veut que les signaux <b>strictement positifs</b>, multipliés par 2, dans le même ordre. Un pro fait ça en une seule ligne.",
+  goals: ["Construis la liste filtrée et doublée avec une compréhension de liste", "Envoie-la : <code>radar.envoyer(liste)</code>"],
+  api: [["signaux", "liste de nombres"], ["radar.envoyer(liste)", "transmet à la base"]],
+  lesson: "Une <b>compréhension de liste</b> construit une liste en une ligne : <code>[expression for x in liste if condition]</code>. Elle remplace une boucle <code>for</code> avec <code>append</code>, et elle est plus rapide à lire une fois qu'on a l'habitude.",
+  example: "nombres = [1, -2, 3, 0]\ncarres = [n ** 2 for n in nombres if n > 0]\nprint(carres)   # [1, 9]",
+  starter: "# garde les signaux > 0 et multiplie-les par 2\nprint(signaux)\n",
+  hints: ["La forme : [ ... for s in signaux if ... ]", "L'expression est s * 2 et la condition s > 0."],
+  solution: "propres = [s * 2 for s in signaux if s > 0]\nradar.envoyer(propres)\n",
+  n: 3, scene: { start: 3, door: 10, npcs: [{ id: 'radar', kind: 'radar', pos: 6 }] },
+  py: String.raw`
+class Radar:
+    def __init__(self, w):
+        self._w = w
+        self.recu = None
+    def __repr__(self):
+        return '<Radar>'
+    def envoyer(self, donnees):
+        self.recu = donnees
+        self._w.act('psay', 'radar', 'Envoi : ' + _court(donnees, 30))
+
+def setup(w, rng, i):
+    while True:
+        sig = [rng.randint(-50, 50) for _ in range(rng.randint(6, 9))]
+        if any(s > 0 for s in sig) and any(s <= 0 for s in sig):
+            break
+    if i == 2:
+        sig[rng.randrange(len(sig))] = 0
+    w.data['sig'] = list(sig)
+    w.data['radar'] = r = Radar(w)
+    w.scene = {'start': 3, 'door': 10, 'npcs': [{'id': 'radar', 'kind': 'radar', 'pos': 6}]}
+    return {'signaux': sig, 'radar': r, 'bit': Bit(w, 3, door=10)}
+
+def check(w, ns, src, i):
+    att = [s * 2 for s in w.data['sig'] if s > 0]
+    r = w.data['radar'].recu
+    if r is None:
+        return False, "Le radar n'a rien reçu : appelle radar.envoyer(...)."
+    if not isinstance(r, list) or r != att:
+        return False, f"La base attendait {_court(att, 70)} et a reçu {_court(r, 70)}. (0 n'est pas strictement positif.)"
+    if not re.search(r'\[[^\]]*\bfor\b[^\]]*\]', src):
+        return False, "Le résultat est juste, mais ce niveau demande une compréhension de liste : [ ... for ... in ... if ... ]."
+    return True, "Signaux transmis à la base !"
+`},
+/* ---------------------------------------------------------------- 14 */
+{ id: 14, tier: 'int', title: "Le capteur instable", concept: "Les exceptions try / except",
+  story: "Base polaire : l'hélicoptère ne démarre qu'une fois la température extérieure saisie sur son tableau de bord. Mais le capteur grésille : <code>capteur.lire()</code> lève parfois une <code>ValueError</code>. Il faut réessayer jusqu'à obtenir une valeur, sans que le programme plante.",
+  goals: ["Lis le capteur en rattrapant les <code>ValueError</code>", "Réessaie jusqu'à réussir, puis <code>helico.demarrer(valeur)</code>"],
+  api: [["capteur.lire()", "renvoie la température (ou lève ValueError)"], ["helico.demarrer(valeur)", "démarre l'hélicoptère"]],
+  lesson: "Quand une erreur (une <b>exception</b>) survient, le programme s'arrête… sauf si on la rattrape. Le code risqué va dans <code>try:</code>, et la réaction dans <code>except ValueError:</code>. Avec <code>while True</code> et <code>break</code>, on peut réessayer jusqu'au succès.",
+  example: "try:\n    n = int(\"abc\")\nexcept ValueError:\n    print(\"Ce n'est pas un nombre\")",
+  starter: "# capteur.lire() échoue parfois (ValueError: interférence)\n# réessaie jusqu'à obtenir une valeur\nvaleur = capteur.lire()\nhelico.demarrer(valeur)\n",
+  hints: ["Lance d'abord le code de départ pour voir l'erreur, puis entoure capteur.lire() d'un try / except ValueError.", "while True:  →  try: valeur = capteur.lire(); break  →  except ValueError: (on recommence)"],
+  solution: "while True:\n    try:\n        valeur = capteur.lire()\n        break\n    except ValueError:\n        print(\"Interférence, je réessaie…\")\n\nhelico.demarrer(valeur)\n",
+  n: 3, scene: { start: 6, door: 10, keypad: true, npcs: [{ id: 'capteur', kind: 'sensor', pos: 8 }] },
+  py: String.raw`
+class Capteur:
+    def __init__(self, w, pannes, valeur):
+        self._w = w
+        self._pannes = pannes
+        self._valeur = valeur
+        self.lectures = 0
+    def __repr__(self):
+        return '<Capteur>'
+    def lire(self):
+        self.lectures += 1
+        if self.lectures <= self._pannes:
+            self._w.act('psay', 'capteur', 'bzzt… interférence')
+            raise ValueError("interférence")
+        self._w.act('psay', 'capteur', f"{self._valeur} °C")
+        return self._valeur
+
+def setup(w, rng, i):
+    pannes = [1, 3, rng.randint(2, 5)][i]
+    t = rng.randint(15, 40)
+    w.data['porte'] = p = Porte(w, code=t)
+    w.scene = {'start': 6, 'door': 10, 'keypad': True, 'npcs': [{'id': 'capteur', 'kind': 'sensor', 'pos': 8}]}
+    return {'capteur': Capteur(w, pannes, t), 'helico': p, 'bit': Bit(w, 6, door=10)}
+
+def check(w, ns, src, i):
+    if w.data['porte'].ouverte:
+        return True, "Malgré les interférences, l'hélicoptère démarre !"
+    return False, "L'hélicoptère attend toujours : appelle helico.demarrer(valeur) avec la valeur lue."
+`},
+/* ---------------------------------------------------------------- 15 */
+{ id: 15, tier: 'adv', title: "L'atelier des drones", concept: "Classes et objets",
+  story: "Sur les toits de la ville, Bit a besoin d'un allié volant pour rejoindre l'immeuble voisin. Écris le plan de fabrication : une classe <code>Drone</code>. Chaque drone a un nom et une batterie, et ne peut voler que si sa batterie le permet.",
+  goals: ["<code>Drone(nom, batterie)</code> range <code>self.nom</code> et <code>self.batterie</code>", "<code>voler(distance)</code> : si la batterie suffit, elle baisse de <code>distance</code> et la méthode renvoie <code>True</code> ; sinon rien ne change et elle renvoie <code>False</code>"],
+  api: [["class / __init__ / self", "créer un plan d'objet"]],
+  lesson: "Une <b>classe</b> est un plan pour fabriquer des objets. <code>__init__</code> s'exécute à la création et range les données dans <code>self</code>, l'objet lui-même. Les méthodes sont des fonctions définies dans la classe, avec <code>self</code> en premier paramètre. Chaque objet garde ses propres données.",
+  example: "class Compte:\n    def __init__(self, solde):\n        self.solde = solde\n\n    def deposer(self, montant):\n        self.solde += montant\n\nc = Compte(10)\nc.deposer(5)\nprint(c.solde)   # 15",
+  starter: "class Drone:\n    def __init__(self, nom, batterie):\n        pass\n\n    def voler(self, distance):\n        pass\n\n\nd = Drone(\"Alpha\", 100)\nprint(d.voler(30), d.batterie)\n",
+  hints: ["Dans __init__ : self.nom = nom  et  self.batterie = batterie", "Dans voler : if distance > self.batterie: return False  — sinon on retire la distance et on renvoie True."],
+  solution: "class Drone:\n    def __init__(self, nom, batterie):\n        self.nom = nom\n        self.batterie = batterie\n\n    def voler(self, distance):\n        if distance > self.batterie:\n            return False\n        self.batterie -= distance\n        return True\n\n\nd = Drone(\"Alpha\", 100)\nprint(d.voler(30), d.batterie)\n",
+  n: 1, scene: { start: 2, door: 10, screen: 'Atelier des drones — tests' },
+  py: String.raw`
+def setup(w, rng, i):
+    w.scene = {'start': 2, 'door': 10, 'screen': 'Atelier des drones — tests'}
+    return {'bit': Bit(w, 2, door=10)}
+
+def check(w, ns, src, i):
+    D = ns.get('Drone')
+    if D is None:
+        raise GameOver("Je ne trouve pas la classe Drone. Commence par : class Drone:")
+    if not inspect.isclass(D):
+        raise GameOver("Drone doit être une classe (class Drone:), pas une fonction.")
+    try:
+        d = D('Alpha', 100)
+    except Exception as e:
+        w.act('test', "Drone('Alpha', 100)", False)
+        raise GameOver(f"Impossible de créer Drone('Alpha', 100) : {type(e).__name__}: {e}. Ton __init__ doit accepter (self, nom, batterie).")
+    w.act('test', "Drone('Alpha', 100) créé", True)
+    tester(w, "d.nom", lambda: d.nom, 'Alpha')
+    tester(w, "d.batterie", lambda: d.batterie, 100)
+    tester(w, "d.voler(30)", lambda: d.voler(30), True)
+    tester(w, "d.batterie après le vol", lambda: d.batterie, 70)
+    tester(w, "d.voler(80)", lambda: d.voler(80), False)
+    tester(w, "d.batterie inchangée", lambda: d.batterie, 70)
+    e = D('Beta', 10)
+    tester(w, "Drone('Beta', 10).batterie", lambda: e.batterie, 10)
+    tester(w, "Alpha garde sa batterie", lambda: d.batterie, 70)
+    return True, "Ton drone fonctionne : il emmène Bit dans les airs !"
+`},
+/* ---------------------------------------------------------------- 16 */
+{ id: 16, tier: 'adv', title: "Les boîtes gigognes", concept: "La récursivité",
+  story: "Au cœur de la jungle, un coffre ancien contient des cristaux… et d'autres boîtes, qui contiennent des cristaux et encore d'autres boîtes. Les boîtes sont des listes, les cristaux des nombres. Calcule la valeur totale, quelle que soit la profondeur.",
+  goals: ["<code>compter_cristaux(boite)</code> renvoie la somme de tous les nombres, à toutes les profondeurs", "La fonction doit s'appeler elle-même (récursion)"],
+  api: [["boite", "exemple : [3, [2, [1, 4]], 5]"], ["isinstance(x, list)", "x est-il une liste ?"]],
+  lesson: "Une fonction <b>récursive</b> s'appelle elle-même sur un morceau plus petit du problème. Il lui faut toujours un <b>cas de base</b> qui s'arrête sans se rappeler. Ici : un nombre vaut lui-même, et une liste vaut la somme de ce qu'elle contient.",
+  example: "def factorielle(n):\n    if n <= 1:          # cas de base\n        return 1\n    return n * factorielle(n - 1)\n\nprint(factorielle(5))   # 120",
+  starter: "# boite = [3, [2, [1, 4]], 5]  →  15\n\ndef compter_cristaux(boite):\n    pass\n\nprint(compter_cristaux(boite))\n",
+  hints: ["Parcours les éléments : si c'est une liste, appelle compter_cristaux dessus ; sinon, ajoute le nombre.", "total = 0 ; for e in boite: total += compter_cristaux(e) if isinstance(e, list) else e ; return total"],
+  solution: "def compter_cristaux(boite):\n    total = 0\n    for element in boite:\n        if isinstance(element, list):\n            total += compter_cristaux(element)\n        else:\n            total += element\n    return total\n\nprint(compter_cristaux(boite))\n",
+  n: 1, scene: { start: 2, door: 10, screen: 'Coffre aux cristaux — tests' },
+  py: String.raw`
+def _gen(rng, d=0):
+    return [(_gen(rng, d + 1) if d < 3 and rng.random() < .35 else rng.randint(1, 9)) for _ in range(rng.randint(0, 4))]
+
+def _tot(x):
+    return sum(_tot(e) if isinstance(e, list) else e for e in x)
+
+def setup(w, rng, i):
+    w.scene = {'start': 2, 'door': 10, 'screen': 'Coffre aux cristaux — tests'}
+    return {'boite': [3, [2, [1, 4]], 5], 'bit': Bit(w, 2, door=10)}
+
+def check(w, ns, src, i):
+    f = fonction(ns, 'compter_cristaux', 'def compter_cristaux(boite):')
+    cas = [[1, 2, 3], [1, [2, [3, [4]]]], [], [[[[]]]], [5, [], [[7]]]] + [_gen(w.rng) for _ in range(3)]
+    for b in cas:
+        att = _tot(b)
+        tester(w, f"compter_cristaux({_court(b, 26)})", lambda: f(b), att)
+    rec = False
+    for n in ast.walk(ast.parse(src)):
+        if isinstance(n, ast.FunctionDef) and n.name == 'compter_cristaux':
+            for m in ast.walk(n):
+                if isinstance(m, ast.Call) and isinstance(m.func, ast.Name) and m.func.id == 'compter_cristaux':
+                    rec = True
+    verifier(w, "la fonction est récursive", rec, "Tes résultats sont justes, mais la fonction doit s'appeler elle-même (récursion) pour ouvrir les boîtes imbriquées.")
+    return True, "Toutes les boîtes sont ouvertes, tous les cristaux comptés !"
+`},
+/* ---------------------------------------------------------------- 17 */
+{ id: 17, tier: 'adv', title: "Le flux infini", concept: "Les générateurs",
+  story: "Bit est aspiré dans le cyberespace ! Pour retrouver le portail de sortie, il doit dompter le réseau, qui émet un flux sans fin de nombres de Fibonacci : 0, 1, 1, 2, 3, 5, 8… Impossible de tout stocker dans une liste ! Écris un générateur qui les produit un par un, à la demande.",
+  goals: ["<code>fibonacci()</code> est un générateur infini (avec <code>yield</code>)", "Il produit 0, 1, 1, 2, 3, 5, 8, 13… (chaque terme = somme des deux précédents)"],
+  api: [["itertools.islice(gen, n)", "prend les n premiers éléments"], ["next(gen)", "élément suivant"]],
+  lesson: "Un <b>générateur</b> est une fonction qui contient <code>yield</code>. À chaque <code>next()</code>, elle reprend là où elle s'était arrêtée et fournit la valeur suivante. Il peut être infini sans saturer la mémoire, car rien n'est calculé à l'avance.",
+  example: "def compteur():\n    n = 0\n    while True:\n        yield n\n        n += 1\n\ng = compteur()\nprint(next(g), next(g), next(g))   # 0 1 2",
+  starter: "import itertools\n\ndef fibonacci():\n    pass\n\nprint(list(itertools.islice(fibonacci(), 10)))\n",
+  hints: ["Garde deux variables a, b = 0, 1 et une boucle while True.", "Dans la boucle : yield a, puis a, b = b, a + b"],
+  solution: "import itertools\n\ndef fibonacci():\n    a, b = 0, 1\n    while True:\n        yield a\n        a, b = b, a + b\n\nprint(list(itertools.islice(fibonacci(), 10)))\n",
+  n: 1, scene: { start: 2, door: 10, screen: 'Flux réseau — tests' },
+  py: String.raw`
+def setup(w, rng, i):
+    w.scene = {'start': 2, 'door': 10, 'screen': 'Flux réseau — tests'}
+    return {'bit': Bit(w, 2, door=10)}
+
+def check(w, ns, src, i):
+    f = fonction(ns, 'fibonacci', 'def fibonacci():')
+    verifier(w, "fibonacci est un générateur", inspect.isgeneratorfunction(f), "fibonacci doit être un générateur : utilise yield (et pas return d'une liste).")
+    ref = []
+    a, b = 0, 1
+    for _ in range(60):
+        ref.append(a)
+        a, b = b, a + b
+    tester(w, "10 premiers termes", lambda: list(itertools.islice(f(), 10)), ref[:10])
+    tester(w, "50e terme", lambda: list(itertools.islice(f(), 50))[49], ref[49])
+    def deux():
+        g1, g2 = f(), f()
+        next(g1)
+        next(g1)
+        return next(g2)
+    tester(w, "deux flux indépendants", deux, 0)
+    return True, "Le flux coule sans fin, et sans saturer la mémoire !"
+`},
+/* ---------------------------------------------------------------- 18 */
+{ id: 18, tier: 'adv', title: "Le bouclier", concept: "Les décorateurs",
+  story: "Au pied du volcan, le coffre des anciens est protégé par des machines dont les fonctions plantent au pire moment. Fabrique un décorateur <code>@bouclier</code> : posé sur une fonction, il absorbe toute exception et renvoie <code>\"bloqué\"</code> à la place.",
+  goals: ["<code>bouclier(fonction)</code> renvoie une nouvelle fonction (l'enveloppe)", "Sans erreur → même résultat ; en cas d'exception → <code>\"bloqué\"</code>", "Accepte <code>*args, **kwargs</code> et garde le nom d'origine avec <code>functools.wraps</code>"],
+  api: [["functools.wraps", "copie le nom de la fonction"]],
+  lesson: "Un <b>décorateur</b> est une fonction qui reçoit une fonction et en renvoie une autre qui l'enveloppe. Écrire <code>@deco</code> au-dessus d'un <code>def</code> revient à faire <code>f = deco(f)</code>. <code>*args, **kwargs</code> transmettent tous les arguments, et <code>@functools.wraps(f)</code> conserve le nom de la fonction d'origine.",
+  example: "import functools\n\ndef journal(f):\n    @functools.wraps(f)\n    def enveloppe(*args, **kwargs):\n        print(\"Appel de\", f.__name__)\n        return f(*args, **kwargs)\n    return enveloppe\n\n@journal\ndef addition(a, b):\n    return a + b\n\nprint(addition(2, 3))",
+  starter: "import functools\n\ndef bouclier(fonction):\n    pass\n\n@bouclier\ndef diviser(a, b):\n    return a / b\n\nprint(diviser(10, 4))\nprint(diviser(1, 0))\n",
+  hints: ["Dans bouclier, définis une fonction interne enveloppe(*args, **kwargs), puis return enveloppe (sans parenthèses).", "Dans enveloppe : try: return fonction(*args, **kwargs)  except Exception: return \"bloqué\""],
+  solution: "import functools\n\ndef bouclier(fonction):\n    @functools.wraps(fonction)\n    def enveloppe(*args, **kwargs):\n        try:\n            return fonction(*args, **kwargs)\n        except Exception:\n            return \"bloqué\"\n    return enveloppe\n\n@bouclier\ndef diviser(a, b):\n    return a / b\n\nprint(diviser(10, 4))\nprint(diviser(1, 0))\n",
+  n: 1, scene: { start: 2, door: 10, screen: 'Bouclier — tests' },
+  py: String.raw`
+def setup(w, rng, i):
+    w.scene = {'start': 2, 'door': 10, 'screen': 'Bouclier — tests'}
+    return {'bit': Bit(w, 2, door=10)}
+
+def check(w, ns, src, i):
+    deco = fonction(ns, 'bouclier', 'def bouclier(fonction):')
+    def diviser(a, b):
+        return a / b
+    def saluer(nom, poli=True):
+        return ('Bonjour ' if poli else 'Salut ') + nom
+    try:
+        d = deco(diviser)
+        s = deco(saluer)
+    except Exception as e:
+        raise GameOver(f"bouclier(fonction) a planté : {type(e).__name__}: {e}")
+    if not callable(d):
+        raise GameOver("bouclier doit renvoyer une fonction (l'enveloppe), pas un résultat. As-tu bien écrit return enveloppe, sans parenthèses ?")
+    tester(w, "diviser(10, 4)", lambda: d(10, 4), 2.5)
+    tester(w, "diviser(1, 0)", lambda: d(1, 0), 'bloqué')
+    tester(w, "saluer('Bit', poli=False)", lambda: s('Bit', poli=False), 'Salut Bit')
+    tester(w, "saluer.__name__", lambda: s.__name__, 'saluer')
+    return True, "Le bouclier tient : plus aucune fonction ne plante !"
+`},
+/* ---------------------------------------------------------------- 19 */
+{ id: 19, tier: 'adv', title: "La salle des serveurs", concept: "Gestionnaires de contexte (with)",
+  story: "Chaque intervention sur un serveur doit ouvrir une session puis la fermer, même si une panne survient au milieu. Crée une classe <code>Session</code> utilisable avec <code>with</code> : connexion à l'entrée, déconnexion garantie à la sortie.",
+  goals: ["<code>__enter__</code> appelle <code>serveur.connecter()</code> et renvoie le serveur", "<code>__exit__</code> appelle toujours <code>serveur.deconnecter()</code>, sans étouffer l'exception"],
+  api: [["serveur", "un serveur de test"], ["serveur.connecter() / deconnecter()", ""], ["serveur.executer(cmd)", ""], ["serveur.journal", "historique des appels"]],
+  lesson: "<code>with objet as x:</code> appelle <code>objet.__enter__()</code> au début (sa valeur de retour va dans <code>x</code>), puis <code>objet.__exit__(type, valeur, trace)</code> à la fin, <b>même en cas d'erreur</b>. Si <code>__exit__</code> renvoie <code>True</code>, l'exception est étouffée : ici, on veut la laisser passer (renvoyer <code>False</code> ou rien).",
+  example: "class Chrono:\n    def __enter__(self):\n        print(\"Début\")\n        return self\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"Fin\")\n        return False\n\nwith Chrono():\n    print(\"Travail…\")",
+  starter: "class Session:\n    def __init__(self, serveur):\n        self.serveur = serveur\n\n    # écris __enter__ et __exit__\n\n\nwith Session(serveur) as s:\n    s.executer(\"scan\")\nprint(serveur.journal)\n",
+  hints: ["def __enter__(self): connecte, puis return self.serveur", "def __exit__(self, exc_type, exc, tb): déconnecte, puis return False"],
+  solution: "class Session:\n    def __init__(self, serveur):\n        self.serveur = serveur\n\n    def __enter__(self):\n        self.serveur.connecter()\n        return self.serveur\n\n    def __exit__(self, exc_type, exc, tb):\n        self.serveur.deconnecter()\n        return False\n\n\nwith Session(serveur) as s:\n    s.executer(\"scan\")\nprint(serveur.journal)\n",
+  n: 1, scene: { start: 2, door: 10, screen: 'Salle des serveurs — tests', npcs: [{ id: 'rack', kind: 'rack', pos: 6 }] },
+  py: String.raw`
+class Serveur:
+    def __init__(self, nom='srv-01', w=None):
+        self.nom = nom
+        self.journal = []
+        self._w = w
+    def __repr__(self):
+        return f"<Serveur {self.nom}>"
+    def _log(self, x):
+        self.journal.append(x)
+        if self._w is not None:
+            self._w.act('psay', 'rack', x)
+    def connecter(self):
+        self._log('connecter')
+    def deconnecter(self):
+        self._log('deconnecter')
+    def executer(self, commande):
+        self._log(str(commande))
+
+def setup(w, rng, i):
+    w.scene = {'start': 2, 'door': 10, 'screen': 'Salle des serveurs — tests', 'npcs': [{'id': 'rack', 'kind': 'rack', 'pos': 6}]}
+    return {'serveur': Serveur('srv-demo', w), 'Serveur': Serveur, 'bit': Bit(w, 2, door=10)}
+
+def check(w, ns, src, i):
+    S = ns.get('Session')
+    if S is None or not inspect.isclass(S):
+        raise GameOver("Je ne trouve pas la classe Session. Commence par : class Session:")
+    s1 = Serveur('srv-01')
+    def t1():
+        with S(s1) as obj:
+            if obj is not s1:
+                raise GameOver("__enter__ doit renvoyer le serveur (return self.serveur) pour que « as s » fonctionne.")
+            obj.executer('scan')
+        return s1.journal
+    tester(w, "with … as s: s.executer('scan')", t1, ['connecter', 'scan', 'deconnecter'])
+    s2 = Serveur('srv-02')
+    def t2():
+        try:
+            with S(s2):
+                s2.executer('maj')
+                raise RuntimeError('panne')
+        except RuntimeError:
+            return ('panne remontée', s2.journal)
+        return ('panne étouffée', s2.journal)
+    tester(w, "panne au milieu du with", t2, ('panne remontée', ['connecter', 'maj', 'deconnecter']))
+    return True, "Les sessions se ferment toujours proprement, même en cas de panne."
+`},
+/* ---------------------------------------------------------------- 20 */
+{ id: 20, tier: 'exp', title: "Le labyrinthe", concept: "Algorithme : parcours en largeur",
+  story: "Le trophée du jardin se mérite : Bit doit traverser des labyrinthes de haies générés au hasard. Écris l'algorithme qui calcule le nombre minimal de déplacements de <code>S</code> (départ) à <code>E</code> (sortie), en évitant les murs <code>#</code>.",
+  goals: ["<code>plus_court_chemin(grille)</code> : grille = liste de chaînes contenant <code>S</code>, <code>E</code>, <code>.</code> et <code>#</code>", "Déplacements haut / bas / gauche / droite ; renvoie le nombre de pas, ou <code>-1</code> si la sortie est inaccessible"],
+  api: [["exemple", "un labyrinthe de test"], ["collections.deque", "une file rapide"]],
+  lesson: "Le <b>parcours en largeur</b> (BFS) explore d'abord toutes les cases à distance 1, puis toutes celles à distance 2, etc., grâce à une <b>file</b> (<code>collections.deque</code> : on ajoute à droite, on retire à gauche). La première fois qu'on atteint la sortie, c'est forcément par le plus court chemin. On mémorise les cases déjà vues pour ne pas tourner en rond.",
+  example: "from collections import deque\n\nfile = deque([(0, 0)])\nfile.append((0, 1))\nprint(file.popleft())   # (0, 0)",
+  starter: "from collections import deque\n\ndef plus_court_chemin(grille):\n    pass\n\nfor ligne in exemple:\n    print(ligne)\nprint(plus_court_chemin(exemple))\n",
+  hints: ["Trouve d'abord les coordonnées de S et de E. Puis une file qui contient (ligne, colonne, distance).", "Un dictionnaire ou un ensemble « vus » évite de repasser par la même case. Si la file se vide sans trouver E : return -1."],
+  solution: "from collections import deque\n\ndef plus_court_chemin(grille):\n    hauteur, largeur = len(grille), len(grille[0])\n    for y, ligne in enumerate(grille):\n        for x, c in enumerate(ligne):\n            if c == \"S\":\n                depart = (y, x)\n    file = deque([(depart, 0)])\n    vus = {depart}\n    while file:\n        (y, x), dist = file.popleft()\n        if grille[y][x] == \"E\":\n            return dist\n        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            ny, nx = y + dy, x + dx\n            if 0 <= ny < hauteur and 0 <= nx < largeur:\n                if grille[ny][nx] != \"#\" and (ny, nx) not in vus:\n                    vus.add((ny, nx))\n                    file.append(((ny, nx), dist + 1))\n    return -1\n\nprint(plus_court_chemin(exemple))\n",
+  n: 1, scene: { start: 2, door: 10, screen: 'Labyrinthes — tests' },
+  py: String.raw`
+def _bfs(g):
+    H, W = len(g), len(g[0])
+    for y, row in enumerate(g):
+        for x, c in enumerate(row):
+            if c == 'S':
+                s = (y, x)
+            if c == 'E':
+                e = (y, x)
+    dist = {s: 0}
+    q = collections.deque([s])
+    while q:
+        y, x = q.popleft()
+        if (y, x) == e:
+            return dist[(y, x)]
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            ny, nx = y + dy, x + dx
+            if 0 <= ny < H and 0 <= nx < W and g[ny][nx] != '#' and (ny, nx) not in dist:
+                dist[(ny, nx)] = dist[(y, x)] + 1
+                q.append((ny, nx))
+    return -1
+
+def _maze(rng):
+    H, W = rng.randint(6, 10), rng.randint(8, 14)
+    g = [['#' if rng.random() < .3 else '.' for _ in range(W)] for _ in range(H)]
+    cells = [(y, x) for y in range(H) for x in range(W)]
+    (sy, sx), (ey, ex) = rng.sample(cells, 2)
+    g[sy][sx] = 'S'
+    g[ey][ex] = 'E'
+    return [''.join(r) for r in g]
+
+EXEMPLE = ["S..#......",
+           ".#.#.####.",
+           ".#...#....",
+           ".####.#.#.",
+           "......#.#E"]
+FIXES = [["S.#", "..#", "#.E"], ["S#E"], ["SE"], ["S#.", "##.", "..E"], EXEMPLE]
+
+def setup(w, rng, i):
+    w.scene = {'start': 2, 'door': 10, 'screen': 'Labyrinthes — tests', 'maze': EXEMPLE}
+    return {'exemple': list(EXEMPLE), 'bit': Bit(w, 2, door=10)}
+
+def check(w, ns, src, i):
+    f = fonction(ns, 'plus_court_chemin', 'def plus_court_chemin(grille):')
+    cas = FIXES + [_maze(w.rng) for _ in range(8)]
+    for k, g in enumerate(cas, 1):
+        att = _bfs(g)
+        tester(w, f"labyrinthe n°{k} ({len(g)}×{len(g[0])})", lambda: f(list(g)), att)
+    return True, "Chaque labyrinthe est résolu par le plus court chemin !"
+`},
+/* ---------------------------------------------------------------- 21 */
+{ id: 21, tier: 'exp', title: "Alerte au SOC", concept: "Expressions régulières + Counter",
+  story: "Alerte rouge au centre SOC ! Les journaux SSH montrent des tentatives de connexion suspectes. Repère les adresses IP qui cumulent trop d'échecs de connexion : c'est sans doute une attaque par force brute.",
+  goals: ["<code>ip_suspectes(logs, seuil)</code> : les IP ayant au moins <code>seuil</code> lignes <code>FAILED</code>", "Renvoie une liste triée avec <code>sorted()</code>", "Attention aux pièges : ports, numéros de processus, lignes <code>ACCEPTED</code> et <code>Connection closed</code>"],
+  api: [["logs", "exemple de journal (liste de lignes)"], ["re", "expressions régulières"], ["collections.Counter", "compteur"]],
+  lesson: "<code>re.search(motif, texte)</code> cherche un motif dans un texte ; les parenthèses <i>capturent</i> un morceau, récupéré avec <code>.group(1)</code>. <code>\\d+</code> veut dire « un ou plusieurs chiffres » et <code>\\.</code> un point littéral. <code>collections.Counter</code> compte les occurrences comme un dictionnaire.",
+  example: "import re\nfrom collections import Counter\n\nm = re.search(r\"user=(\\w+)\", \"login user=root ok\")\nprint(m.group(1))                # root\nprint(Counter([\"a\", \"b\", \"a\"]))   # Counter({'a': 2, 'b': 1})",
+  starter: "import re\nfrom collections import Counter\n\nfor ligne in logs[:6]:\n    print(ligne)\n\ndef ip_suspectes(logs, seuil):\n    pass\n",
+  hints: ["Ne garde que les lignes qui contiennent « FAILED », puis capture l'IP après « from ».", "Motif possible : r\"from (\\d+\\.\\d+\\.\\d+\\.\\d+)\" ; compte avec Counter, filtre avec >= seuil, puis sorted(...)."],
+  solution: "import re\nfrom collections import Counter\n\ndef ip_suspectes(logs, seuil):\n    echecs = Counter()\n    for ligne in logs:\n        if \"FAILED\" in ligne:\n            m = re.search(r\"from (\\d+\\.\\d+\\.\\d+\\.\\d+)\", ligne)\n            if m:\n                echecs[m.group(1)] += 1\n    return sorted(ip for ip, n in echecs.items() if n >= seuil)\n\nprint(ip_suspectes(logs, 3))\n",
+  n: 1, scene: { start: 2, door: 10, screen: 'SOC — journaux SSH' },
+  py: String.raw`
+def _logs(rng):
+    ips = []
+    while len(ips) < 6:
+        ip = f"{rng.choice([10, 172, 192, 203, 198, 45])}.{rng.randint(0, 255)}.{rng.randint(0, 255)}.{rng.randint(1, 254)}"
+        if ip not in ips:
+            ips.append(ip)
+    poids = [6, 4, 2, 2, 1, 1]
+    users = ['root', 'admin', 'pascal', 'ubuntu', 'test', 'oracle']
+    lignes = []
+    h = 8 * 3600
+    for _ in range(rng.randint(35, 55)):
+        ip = rng.choices(ips, weights=poids)[0]
+        h += rng.randint(1, 90)
+        t = f"2026-11-04 {h // 3600 % 24:02d}:{h // 60 % 60:02d}:{h % 60:02d}"
+        pid = rng.randint(1000, 9999)
+        port = rng.randint(1024, 65535)
+        r = rng.random()
+        if r < .15:
+            lignes.append(f"{t} sshd[{pid}]: Connection closed by {ip} port {port}")
+        else:
+            etat = 'ACCEPTED' if r < .35 else 'FAILED'
+            lignes.append(f"{t} sshd[{pid}]: {etat} login user={rng.choice(users)} from {ip} port {port}")
+    return lignes
+
+def _ref(logs, seuil):
+    c = collections.Counter()
+    for l in logs:
+        m = re.search(r'FAILED login .* from (\d+\.\d+\.\d+\.\d+)', l)
+        if m:
+            c[m.group(1)] += 1
+    return sorted(ip for ip, n in c.items() if n >= seuil)
+
+def setup(w, rng, i):
+    w.scene = {'start': 2, 'door': 10, 'screen': 'SOC — journaux SSH'}
+    return {'logs': _logs(random.Random(2026)), 'bit': Bit(w, 2, door=10)}
+
+def check(w, ns, src, i):
+    f = fonction(ns, 'ip_suspectes', 'def ip_suspectes(logs, seuil):')
+    for k, seuil in enumerate([3, 5, 4, 2, 6], 1):
+        lg = _logs(w.rng)
+        tester(w, f"journal n°{k}, seuil {seuil}", lambda: f(list(lg), seuil), _ref(lg, seuil))
+    return True, "Attaque par force brute détectée : les IP suspectes sont identifiées !"
+`},
+/* ---------------------------------------------------------------- 22 */
+{ id: 22, tier: 'exp', title: "Le dernier verrou", concept: "Octets, XOR et force brute",
+  story: "Dernière étape : la fusée qui ramènera Bit chez lui est verrouillée par un message chiffré avec un XOR sur un seul octet (une clé entre 0 et 255). Tu sais que le message en clair commence par <code>FLAG{</code>. Trouve la clé, déchiffre… et ramène Bit à la maison !",
+  goals: ["<code>dechiffrer(donnees)</code> reçoit des <code>bytes</code> et renvoie le texte en clair (<code>str</code>)", "La clé change à chaque message : essaie-les toutes (force brute)"],
+  api: [["message_secret", "un message chiffré (bytes)"], ["bytes(...) / .decode()", ""], [".startswith(...)", ""]],
+  lesson: "Un objet <code>bytes</code> est une suite d'octets (des nombres de 0 à 255). L'opérateur <code>^</code> (XOR) a une propriété magique : <code>(x ^ k) ^ k == x</code>. Rechiffrer avec la bonne clé redonne donc le message. <code>bytes(...)</code> fabrique des octets, <code>.decode(\"latin-1\")</code> les transforme en texte sans jamais planter, et <code>.startswith()</code> vérifie un préfixe.",
+  example: "secret = bytes(b ^ 42 for b in b\"salut\")\nprint(secret)\nprint(bytes(b ^ 42 for b in secret))   # b'salut'",
+  starter: "print(message_secret)\n\ndef dechiffrer(donnees):\n    pass\n\nprint(dechiffrer(message_secret))\n",
+  hints: ["for cle in range(256): essaie de déchiffrer avec cette clé.", "texte = bytes(b ^ cle for b in donnees).decode(\"latin-1\") ; if texte.startswith(\"FLAG{\"): return texte"],
+  solution: "def dechiffrer(donnees):\n    for cle in range(256):\n        texte = bytes(b ^ cle for b in donnees).decode(\"latin-1\")\n        if texte.startswith(\"FLAG{\"):\n            return texte\n    return None\n\nprint(dechiffrer(message_secret))\n",
+  n: 1, scene: { start: 2, door: 10, screen: 'Cœur du système — tests' },
+  py: String.raw`
+MOTS = ['python', 'pyth0n', 'b1t', 'cyb3r', 's0c', 'f1nal', 'qu3st', 'x0r']
+
+def _flag(rng):
+    return "FLAG{" + "_".join(rng.choice(MOTS) for _ in range(3)) + "_" + format(rng.randint(0, 0xffff), '04x') + "}"
+
+def _xor(s, k):
+    return bytes(b ^ k for b in s.encode())
+
+def setup(w, rng, i):
+    w.scene = {'start': 2, 'door': 10, 'screen': 'Cœur du système — tests'}
+    r = random.Random(77)
+    return {'message_secret': _xor(_flag(r), r.randint(1, 255)), 'bit': Bit(w, 2, door=10)}
+
+def check(w, ns, src, i):
+    f = fonction(ns, 'dechiffrer', 'def dechiffrer(donnees):')
+    for k in range(1, 5):
+        flag = _flag(w.rng)
+        data = _xor(flag, w.rng.randint(1, 255))
+        tester(w, f"message chiffré n°{k}", lambda: f(data), flag)
+    return True, "Tous les messages sont déchiffrés. La fusée s'allume… Bit rentre chez lui !"
+`}
+];
+
+/* Chaque niveau a son monde (décor) et sa fin (objectif) */
+const WORLDS = {
+  1: ['building', 'door', 'Bâtiment en ruine'], 2: ['temple', 'portal', 'Temple du désert'], 3: ['cave', 'chest', 'Grotte aux cristaux'],
+  4: ['mountain', 'flag', 'Sommet enneigé'], 5: ['city', 'train', 'Ville du futur'], 6: ['meadow', 'balloon', 'Prairie'],
+  7: ['harbor', 'boat', 'Le port'], 8: ['castle', 'beacon', 'Château'], 9: ['forest', 'campfire', 'Forêt de nuit'],
+  10: ['lab', 'computer', 'Laboratoire'], 11: ['factory', 'friend', 'Usine à robots'], 12: ['museum', 'trophy', 'Musée'],
+  13: ['moon', 'rocket', 'Base lunaire'], 14: ['polar', 'heli', 'Base polaire'], 15: ['rooftop', 'dronelift', 'Toits de la ville'],
+  16: ['jungle', 'crystal', 'Jungle'], 17: ['cyber', 'portal', 'Cyberespace'], 18: ['volcano', 'chest', 'Volcan'],
+  19: ['serverroom', 'computer', 'Salle des serveurs'], 20: ['garden', 'trophy', 'Jardin-labyrinthe'], 21: ['soc', 'computer', 'Centre SOC'],
+  22: ['space', 'rocket', 'Station spatiale']
+};
+LEVELS.forEach(L => { const w = WORLDS[L.id]; if (w) { L.scene.env = w[0]; L.scene.goal = w[1]; L.world = w[2]; } });
+</script>
+
+<!-- ==================== APPLICATION ==================== -->
+<script>
+(() => {
+'use strict';
+
+/* ---------- petites aides ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('pyquest:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pyquest:' + k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+};
+const PRELUDE = document.getElementById('prelude').textContent;
+const byId = (id) => LEVELS.find(l => l.id === id);
+
+/* ---------- progression ---------- */
+let done = new Set(store.get('done', []));
+let stars = store.get('stars', {});
+const starsOf = (id) => done.has(id) ? Math.max(1, stars[id] || 0) : 0;
+const totalStars = () => LEVELS.reduce((a, l) => a + starsOf(l.id), 0);
+// lignes « utiles » : sans lignes vides, commentaires, print() ni import
+function usefulLines(src) {
+  return String(src).split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#') && !/^print\s*\(/.test(l) && !/^(import|from)\s/.test(l)).length;
+}
+const starTarget = (L) => Math.max(1, usefulLines(L.solution));
+const starStr = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+let helpUsed = false;
+let drafts = store.get('drafts', {});
+const isUnlocked = (id) => id === 1 || done.has(id - 1);
+const firstTodo = () => { for (const L of LEVELS) if (!done.has(L.id)) return L.id; return LEVELS[LEVELS.length - 1].id; };
+let currentId = store.get('current', null);
+if (!currentId || !isUnlocked(currentId)) currentId = firstTodo();
+
+/* ======================================================================
+   PYTHON (Pyodide) — chargé dans la page ; les boucles infinies sont stoppées par sys.settrace
+   ====================================================================== */
+const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+let PYODIDE_LOCAL = null;
+try { PYODIDE_LOCAL = new URL('py/', location.href).href; } catch (e) { /* pas d'URL utilisable */ }
+function loadScript(src, ms) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    const t = setTimeout(() => { s.remove(); rej(new Error('délai dépassé : ' + src)); }, ms);
+    s.src = src;
+    s.onload = () => { clearTimeout(t); res(); };
+    s.onerror = () => { clearTimeout(t); s.remove(); rej(new Error('introuvable : ' + src)); };
+    document.head.appendChild(s);
+  });
+}
+
+const Py = {
+  py: null, ready: false, failed: false, waiters: [], t0: 0, step: '', tick: null,
+  setStep(txt) { this.step = txt; this.paint(); },
+  paint() {
+    if (this.ready || this.failed) return;
+    const sec = Math.round((performance.now() - this.t0) / 1000);
+    const el = $('#pystat');
+    el.className = 'pystat';
+    el.textContent = `Python : ${this.step}… ${sec} s`;
+  },
+  async prefetchLocal(base) {
+    // Le moteur Python (10 Mo) est livré compressé (3 Mo) et décompressé ici.
+    if (!('DecompressionStream' in window) || !window.ReadableStream || !window.fetch) return;
+    const files = [
+      { url: base + 'pyodide.asm.gz.wasm', key: 'pyodide.asm.wasm', size: 3141705, gz: true },
+      { url: base + 'python_stdlib.wasm', key: 'python_stdlib.wasm', size: 2341872, gz: false }
+    ];
+    const total = files.reduce((a, f) => a + f.size, 0);
+    let loaded = 0;
+    const mb = (n) => (n / 1048576).toFixed(1).replace('.', ',');
+    const show = () => this.setStep(`téléchargement ${Math.min(99, Math.round(loaded / total * 100))} % (${mb(Math.min(loaded, total))} / ${mb(total)} Mo)`);
+    show();
+    const got = {};
+    await Promise.all(files.map(async (f) => {
+      const resp = await fetch(f.url);
+      if (!resp.ok || !resp.body) throw new Error('fichier ' + f.key + ' : ' + resp.status);
+      const reader = resp.body.getReader();
+      const chunks = [];
+      let mine = 0, last = Date.now();
+      const stall = setInterval(() => { if (Date.now() - last > 30000) reader.cancel('bloqué'); }, 5000);
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          const add = Math.min(value.length, Math.max(0, f.size - mine));
+          mine += value.length; loaded += add; last = Date.now();
+          show();
+        }
+      } finally { clearInterval(stall); }
+      let blob = new Blob(chunks);
+      if (f.gz) {
+        const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+        if (head[0] === 0x1f && head[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+      }
+      got[f.key] = await blob.arrayBuffer();
+    }));
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const u = (typeof Request !== 'undefined' && input instanceof Request) ? input.url : String(input || '');
+      for (const k in got) {
+        if (u.split('?')[0].endsWith('/' + k)) {
+          return Promise.resolve(new Response(got[k], { status: 200, headers: { 'Content-Type': k.startsWith('pyodide') ? 'application/wasm' : 'application/octet-stream' } }));
+        }
+      }
+      return realFetch(input, init);
+    };
+  },
+  async tryFrom(base, label) {
+    this.setStep('téléchargement (' + label + ')');
+    if (base === PYODIDE_LOCAL) {
+      try { await this.prefetchLocal(base); }
+      catch (e) { console.warn('[PyQuest] téléchargement compressé impossible, chargement normal', e); }
+    }
+    if (!window.loadPyodide) await loadScript(base + 'pyodide.js', 30000);
+    this.setStep('démarrage (' + label + ')');
+    const py = await Promise.race([
+      window.loadPyodide(base === PYODIDE_LOCAL ? { indexURL: base, stdLibURL: base + 'python_stdlib.wasm' } : { indexURL: base }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('démarrage trop long depuis ' + label)), 90000))
+    ]);
+    return py;
+  },
+  async start() {
+    this.t0 = performance.now();
+    this.tick = setInterval(() => this.paint(), 1000);
+    const sources = [];
+    if (PYODIDE_LOCAL) sources.push([PYODIDE_LOCAL, 'serveur du jeu']);
+    sources.push([PYODIDE_CDN, 'jsDelivr']);
+    const errors = [];
+    for (const [base, label] of sources) {
+      try {
+        this.py = await this.tryFrom(base, label);
+        this.setStep('initialisation');
+        this.py.runPython(PRELUDE);
+        this.ready = true;
+        clearInterval(this.tick);
+        const sec = ((performance.now() - this.t0) / 1000).toFixed(1);
+        setPyStatus('ready');
+        $('#pystat').title = `Chargé depuis ${label} en ${sec} s`;
+        console.info(`[PyQuest] Python chargé depuis ${label} en ${sec} s`);
+        this.waiters.splice(0).forEach(f => f());
+        if (!busy) showVerdict('', 'Python est prêt !', 'Écris ton code puis clique sur <b>▶ Exécuter</b>.');
+        return;
+      } catch (err) {
+        console.warn('[PyQuest] échec depuis ' + label, err);
+        errors.push(label + ' : ' + String(err && err.message || err));
+        try { delete window.loadPyodide; } catch (e) { window.loadPyodide = undefined; }
+      }
+    }
+    clearInterval(this.tick);
+    this.failed = true;
+    setPyStatus('error');
+    showVerdict('bad', "Python n'a pas pu se charger", "Recharge la page. Si le problème continue, envoie-moi une capture de ce message.<br><span style='color:var(--muted);font-size:13px'>" + esc(errors.join(' | ')).slice(0, 400) + "</span>");
+    this.waiters.splice(0).forEach(f => f());
+  },
+  whenReady() { return (this.ready || this.failed) ? Promise.resolve() : new Promise(r => this.waiters.push(r)); },
+  call(fn, args) {
+    return new Promise(resolve => setTimeout(() => {
+      if (!this.ready) { resolve({ crash: "Python n'est pas chargé." }); return; }
+      try {
+        const f = this.py.globals.get(fn);
+        const r = f(...args);
+        f.destroy && f.destroy();
+        resolve({ result: r });
+      } catch (err) { resolve({ crash: String(err && err.message || err) }); }
+    }, 30));
+  }
+};
+
+function setPyStatus(kind) {
+  const el = $('#pystat');
+  el.className = 'pystat';
+  if (kind === 'loading') el.textContent = 'Python : chargement…';
+  else if (kind === 'ready') { el.textContent = '● Python prêt'; el.classList.add('ready'); }
+  else if (kind === 'ready-main') { el.textContent = '● Python prêt (mode simple)'; el.classList.add('ready'); }
+  else { el.textContent = 'Python indisponible'; el.classList.add('err'); }
+}
+
+/* ======================================================================
+   ÉDITEUR (coloration syntaxique superposée)
+   ====================================================================== */
+const ta = $('#code'), hl = $('#hl');
+const KW = new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
+const BI = new Set('print range len int str float list dict set tuple sorted sum min max abs isinstance repr enumerate zip input type bool bytes next iter map filter round super open'.split(' '));
+const TOK = /(#.*$)|([rRbBfF]{0,2}"(?:[^"\\]|\\.)*"?|[rRbBfF]{0,2}'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|(\.[A-Za-z_]\w*)(?=\s*\()|([A-Za-z_À-ÿ][\wÀ-ÿ]*)/g;
+function hlLine(line) {
+  let out = '', last = 0, m;
+  TOK.lastIndex = 0;
+  while ((m = TOK.exec(line))) {
+    out += esc(line.slice(last, m.index));
+    last = TOK.lastIndex;
+    const t = m[0];
+    if (m[1]) out += `<span class="t-com">${esc(t)}</span>`;
+    else if (m[2]) out += `<span class="t-str">${esc(t)}</span>`;
+    else if (m[3]) out += `<span class="t-num">${t}</span>`;
+    else if (m[4]) out += `.<span class="t-met">${esc(t.slice(1))}</span>`;
+    else if (KW.has(t)) out += `<span class="t-kw">${t}</span>`;
+    else if (BI.has(t)) out += `<span class="t-bi">${t}</span>`;
+    else out += esc(t);
+  }
+  return out + esc(line.slice(last));
+}
+const highlight = (code) => code.split('\n').map(l => hlLine(l)).join('\n');
+let errLine = null;
+function renderEditor() {
+  const lines = ta.value.split('\n');
+  hl.innerHTML = lines.map((l, i) => `<span class="ln${i + 1 === errLine ? ' err' : ''}" data-n="${i + 1}">${hlLine(l) || ''}</span>`).join('') + '<span class="ln"></span><span class="ln"></span>';
+  syncScroll();
+}
+function syncScroll() { hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; }
+let typingTimer = null;
+ta.addEventListener('input', () => {
+  errLine = null;
+  renderEditor();
+  saveDraft();
+  heroTyping();
+});
+ta.addEventListener('scroll', syncScroll);
+ta.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); return; }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const s = ta.selectionStart, en = ta.selectionEnd;
+    if (e.shiftKey) {
+      const ls = ta.value.lastIndexOf('\n', s - 1) + 1;
+      const rm = ta.value.slice(ls, ls + 4).match(/^ {1,4}/);
+      if (rm) { ta.setRangeText('', ls, ls + rm[0].length, 'preserve'); }
+    } else {
+      ta.setRangeText('    ', s, en, 'end');
+    }
+    ta.dispatchEvent(new Event('input'));
+    return;
+  }
+  if (e.key === 'Enter' && !e.shiftKey) {
+    const s = ta.selectionStart;
+    const ls = ta.value.lastIndexOf('\n', s - 1) + 1;
+    const cur = ta.value.slice(ls, s);
+    let ind = (cur.match(/^ */) || [''])[0];
+    if (/:\s*(#.*)?$/.test(cur)) ind += '    ';
+    e.preventDefault();
+    ta.setRangeText('\n' + ind, s, ta.selectionEnd, 'end');
+    ta.dispatchEvent(new Event('input'));
+  }
+});
+// barre de touches (mobile) : on garde le focus dans l'éditeur pour ne pas fermer le clavier
+document.querySelectorAll('#keybar button').forEach(b => {
+  b.addEventListener('pointerdown', (e) => e.preventDefault());
+  b.addEventListener('mousedown', (e) => e.preventDefault());
+  b.addEventListener('click', () => {
+    const k = b.dataset.k;
+    const s = ta.selectionStart, en = ta.selectionEnd;
+    if (k === 'left') { const p = Math.max(0, s - 1); ta.setSelectionRange(p, p); }
+    else if (k === 'right') { const p = Math.min(ta.value.length, en + 1); ta.setSelectionRange(p, p); }
+    else { ta.setRangeText(k === 'tab' ? '    ' : k, s, en, 'end'); ta.dispatchEvent(new Event('input')); }
+    ta.focus({ preventScroll: true });
+  });
+});
+// ligne en cours d'exécution
+let runLine = null;
+function markRunLine(n) {
+  if (n === runLine) return;
+  if (runLine) { const old = hl.children[runLine - 1]; old && old.classList.remove('run'); }
+  runLine = n || null;
+  if (!runLine) return;
+  const el = hl.children[runLine - 1];
+  if (!el) return;
+  el.classList.add('run');
+  const top = (runLine - 1) * el.offsetHeight, view = ta.clientHeight;
+  if (top < ta.scrollTop || top > ta.scrollTop + view - 2 * el.offsetHeight) { ta.scrollTop = Math.max(0, top - view / 3); syncScroll(); }
+}
+function saveDraft() { drafts[currentId] = ta.value; store.set('drafts', drafts); }
+
+/* ======================================================================
+   SCÈNE SVG
+   ====================================================================== */
+const svg = $('#svg'), stage = $('#stage');
+const NS = 'http://www.w3.org/2000/svg';
+const GROUND = 362, STEP = 56, X0 = 108, WALL_OFF = 34, DOOR_PAD = 10;
+const X = (p) => X0 + p * STEP;
+let cfg = {};
+const floorY = (p) => {
+  if (cfg.stairs) { const k = Math.max(0, Math.min(p - cfg.start, cfg.stairs)); return GROUND - k * 26; }
+  return GROUND;
+};
+const STARS = (() => { let s = ''; let seed = 7; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < 46; i++) s += `<circle cx="${(r() * 800).toFixed(0)}" cy="${(r() * 300).toFixed(0)}" r="${(r() * 1.4 + .3).toFixed(1)}" fill="#fff" opacity="${(r() * .5 + .15).toFixed(2)}"/>`; return s; })();
+let npcAnchor = {};
+const npcHeight = { robot: 112, kiosk: 118, light: 150, radar: 104, sensor: 96, rack: 132, drone: 196 };
+
+function npcSVG(n) {
+  const x = X(n.pos), b = floorY(n.pos);
+  npcAnchor[n.id] = { x, y: b - (npcHeight[n.kind] || 110) };
+  const g = (inner) => `<g class="npc" id="npc-${n.id}" style="transform-box:fill-box">${inner}</g>`;
+  switch (n.kind) {
+    case 'robot': return g(`<rect x="${x - 22}" y="${b - 62}" width="44" height="56" rx="8" fill="#6b7cff" stroke="#111" stroke-width="3"/>
+      <rect x="${x - 16}" y="${b - 98}" width="32" height="30" rx="7" fill="#9aa8ff" stroke="#111" stroke-width="3"/>
+      <circle cx="${x - 7}" cy="${b - 84}" r="4" fill="#5ff2ff"/><circle cx="${x + 7}" cy="${b - 84}" r="4" fill="#5ff2ff"/>
+      <line x1="${x}" y1="${b - 98}" x2="${x}" y2="${b - 108}" stroke="#111" stroke-width="3"/><circle cx="${x}" cy="${b - 110}" r="4" fill="#f5c542" stroke="#111" stroke-width="2"/>
+      <rect x="${x - 18}" y="${b - 6}" width="12" height="6" fill="#222"/><rect x="${x + 6}" y="${b - 6}" width="12" height="6" fill="#222"/>`);
+    case 'kiosk': return g(`<rect x="${x - 4}" y="${b - 70}" width="8" height="70" fill="#444"/>
+      <rect x="${x - 26}" y="${b - 112}" width="52" height="44" rx="6" fill="#1b2240" stroke="#111" stroke-width="3"/>
+      <rect x="${x - 20}" y="${b - 106}" width="40" height="30" rx="3" fill="#0ff3" /><text x="${x}" y="${b - 86}" text-anchor="middle" font-size="10" fill="#7ff" font-family="monospace">ID ?</text>`);
+    case 'light': {
+      const c = { vert: '#3dff6e', orange: '#ffab2e', rouge: '#ff3b5c' };
+      const on = (k) => cfg.feu === k ? c[k] : '#2a2a2a';
+      return g(`<rect x="${x - 3}" y="${b - 90}" width="6" height="90" fill="#555"/>
+      <rect x="${x - 15}" y="${b - 150}" width="30" height="66" rx="8" fill="#1a1a1a" stroke="#111" stroke-width="3"/>
+      <circle cx="${x}" cy="${b - 136}" r="8" fill="${on('rouge')}"/><circle cx="${x}" cy="${b - 117}" r="8" fill="${on('orange')}"/><circle cx="${x}" cy="${b - 98}" r="8" fill="${on('vert')}"/>`);
+    }
+    case 'radar': return g(`<rect x="${x - 5}" y="${b - 50}" width="10" height="50" fill="#555"/>
+      <path d="M${x - 34} ${b - 92} Q ${x} ${b - 30} ${x + 34} ${b - 92} Z" fill="#cfd6ff" stroke="#111" stroke-width="3"/>
+      <line x1="${x}" y1="${b - 62}" x2="${x + 14}" y2="${b - 96}" stroke="#111" stroke-width="3"/><circle cx="${x + 14}" cy="${b - 98}" r="4" fill="#ff5d8f"/>`);
+    case 'sensor': return g(`<rect x="${x - 3}" y="${b - 60}" width="6" height="60" fill="#555"/>
+      <rect x="${x - 18}" y="${b - 88}" width="36" height="30" rx="6" fill="#ffd166" stroke="#111" stroke-width="3"/>
+      <circle cx="${x + 9}" cy="${b - 79}" r="4" fill="#ff3b5c"/><line x1="${x - 8}" y1="${b - 88}" x2="${x - 12}" y2="${b - 100}" stroke="#111" stroke-width="3"/>`);
+    case 'rack': {
+      let leds = '';
+      for (let i = 0; i < 5; i++) leds += `<rect x="${x - 22}" y="${b - 122 + i * 23}" width="44" height="17" rx="2" fill="#23293f"/><circle cx="${x + 14}" cy="${b - 113 + i * 23}" r="3" fill="${i % 2 ? '#4ade80' : '#38bdf8'}"><animate attributeName="opacity" values="1;.2;1" dur="${0.8 + i * .3}s" repeatCount="indefinite"/></circle>`;
+      return g(`<rect x="${x - 28}" y="${b - 128}" width="56" height="128" rx="5" fill="#11152a" stroke="#111" stroke-width="3"/>${leds}`);
+    }
+    case 'drone': return `<g class="npc" id="npc-${n.id}"><g id="drone-body"><animateTransform attributeName="transform" type="translate" values="0 0;0 -6;0 0" dur="1.6s" repeatCount="indefinite"/>
+      <rect x="${x - 30}" y="${b - 170}" width="60" height="16" rx="8" fill="#c084fc" stroke="#111" stroke-width="3"/>
+      <line x1="${x - 40}" y1="${b - 176}" x2="${x - 20}" y2="${b - 176}" stroke="#111" stroke-width="4"/><line x1="${x + 20}" y1="${b - 176}" x2="${x + 40}" y2="${b - 176}" stroke="#111" stroke-width="4"/>
+      <line x1="${x - 24}" y1="${b - 170}" x2="${x - 30}" y2="${b - 176}" stroke="#111" stroke-width="3"/><line x1="${x + 24}" y1="${b - 170}" x2="${x + 30}" y2="${b - 176}" stroke="#111" stroke-width="3"/>
+      <circle cx="${x}" cy="${b - 162}" r="4" fill="#5ff2ff"/></g></g>`;
+  }
+  return '';
+}
+
+function heroSVG() {
+  const limb = (cls, x1, y1, x2, y2) => `<g class="${cls}"><line class="o" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><line class="w" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/></g>`;
+  return `<g id="hero"><g id="heroIn">
+    ${limb('leg legL', 0, -50, -11, 0)}
+    ${limb('leg legR', 0, -50, 12, 0)}
+    ${limb('body', 0, -100, 0, -50)}
+    ${limb('arm', 0, -90, 14, -70)}
+    <g class="laptop">
+      <g transform="rotate(-14 26 -72)">
+        <rect x="10" y="-84" width="34" height="23" rx="2" fill="#f4f4f6" stroke="#111" stroke-width="3"/>
+        <rect class="screenglow" x="14" y="-80" width="26" height="15" fill="#8fd3ff"/>
+        <rect x="6" y="-62" width="42" height="5" rx="2" fill="#d8d8de" stroke="#111" stroke-width="2.5"/>
+      </g>
+    </g>
+    ${limb('arm', 0, -86, 22, -66)}
+    <circle cx="2" cy="-122" r="21" fill="#fff" stroke="#111" stroke-width="3"/>
+    <ellipse cx="-3" cy="-125" rx="3" ry="4" fill="#111"/><ellipse cx="10" cy="-125" rx="3" ry="4" fill="#111"/>
+    <path id="brows" d="" stroke="#111" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path id="mouth" d="" stroke="#111" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+  </g></g>`;
+}
+const FACES = {
+  worried: ['M-8 -133 l7 -3 M6 -136 l7 3', 'M-3 -109 q6 -6 12 0'],
+  happy: ['M-8 -135 l7 -1 M6 -136 l7 1', 'M-5 -113 q7 9 15 0'],
+  neutral: ['M-8 -134 l7 0 M6 -134 l7 0', 'M-3 -111 h11'],
+  sad: ['M-8 -136 l7 3 M6 -133 l7 -3', 'M-4 -107 q7 -8 14 0'],
+  focus: ['M-8 -133 l7 1 M6 -134 l7 -1', 'M-2 -111 q5 2 9 0']
+};
+function setFace(k) {
+  const f = FACES[k] || FACES.neutral;
+  const b = document.getElementById('brows'), m = document.getElementById('mouth');
+  if (b) b.setAttribute('d', f[0]);
+  if (m) m.setAttribute('d', f[1]);
+}
+
+/* ---------- décors (un monde par niveau) ---------- */
+function srand(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+const f1 = (n) => n.toFixed(1);
+const SUN = (x, y, r, c, halo) => `<circle cx="${x}" cy="${y}" r="${r * 1.9}" fill="${halo || c}" opacity=".18"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const CLOUD = (x, y, k, op) => `<g opacity="${op || .85}" fill="#fff"><ellipse cx="${x}" cy="${y}" rx="${34 * k}" ry="${13 * k}"/><ellipse cx="${x - 18 * k}" cy="${y - 7 * k}" rx="${18 * k}" ry="${13 * k}"/><ellipse cx="${x + 12 * k}" cy="${y - 11 * k}" rx="${20 * k}" ry="${15 * k}"/></g>`;
+
+const ENVS = {
+  building: { sky: ['#1e1250', '#040a1f'], stars: true, ground: ['#9a9aa0', '#2a2d3d'], ink: '#e7e9f6', deco: () => '' },
+  temple: { sky: ['#f9b872', '#8a3d1c'], ground: ['#e6c07f', '#b98b4c'], ink: '#3b1d0a', deco: () => {
+    let s = SUN(640, 120, 38, '#fff1b8', '#ffd27a');
+    s += `<polygon points="60,362 230,150 400,362" fill="#c98843"/><polygon points="230,150 400,362 230,362" fill="#a8672f"/>`;
+    s += `<polygon points="360,362 470,232 580,362" fill="#c98843" opacity=".9"/><polygon points="470,232 580,362 470,362" fill="#a8672f" opacity=".9"/>`;
+    for (const x of [30, 600]) s += `<rect x="${x}" y="250" width="22" height="112" fill="#e2b77a" stroke="#8a5a2b" stroke-width="2"/><rect x="${x - 6}" y="242" width="34" height="10" fill="#d4a364" stroke="#8a5a2b" stroke-width="2"/>`;
+    return s; } },
+  cave: { sky: ['#1d1430', '#0a0712'], ground: ['#5b4a6b', '#2a2235'], ink: '#efe6ff', deco: () => {
+    const r = srand(11); let s = '';
+    for (let i = 0; i < 16; i++) { const x = i * 52 + r() * 30, l = 30 + r() * 70; s += `<polygon points="${f1(x - 15)},0 ${f1(x + 15)},0 ${f1(x)},${f1(l)}" fill="#2f2346"/>`; }
+    for (let i = 0; i < 9; i++) { const x = 30 + i * 90 + r() * 40, h = 24 + r() * 46, c = ['#a855f7', '#22d3ee', '#f472b6'][i % 3];
+      s += `<polygon points="${f1(x - 10)},362 ${f1(x)},${f1(362 - h)} ${f1(x + 10)},362" fill="${c}" opacity=".55" filter="url(#glow)"/>`; }
+    return s; } },
+  mountain: { sky: ['#7cc0ff', '#e6f4ff'], ground: ['#ffffff', '#a9bfd6'], ink: '#1e3a5f', deco: () => {
+    let s = SUN(130, 80, 30, '#fffbd0', '#fff6a8');
+    const m = (x, w, h, c) => `<polygon points="${x - w},362 ${x},${362 - h} ${x + w},362" fill="${c}"/><polygon points="${x - w * .28},${362 - h * .72} ${x},${362 - h} ${x + w * .28},${362 - h * .72} ${x + w * .1},${362 - h * .66} ${x - w * .08},${362 - h * .7}" fill="#fff"/>`;
+    s += m(210, 230, 250, '#7d93ad') + m(520, 260, 215, '#647c99') + m(720, 180, 170, '#8aa0b9');
+    s += CLOUD(330, 90, 1) + CLOUD(600, 60, .8);
+    return s; } },
+  city: { sky: ['#0b1d3a', '#41206a'], stars: true, ground: ['#4b5563', '#1f2937'], ink: '#e5e7eb', deco: () => {
+    const r = srand(23); let s = ''; let x = -10;
+    while (x < 820) { const w = 46 + r() * 34, h = 110 + r() * 170;
+      s += `<rect x="${f1(x)}" y="${f1(362 - h)}" width="${f1(w)}" height="${f1(h)}" fill="#111836"/>`;
+      for (let wy = 362 - h + 12; wy < 350; wy += 18) for (let wx = x + 8; wx < x + w - 10; wx += 14) if (r() < .45) s += `<rect x="${f1(wx)}" y="${f1(wy)}" width="6" height="8" fill="#fde68a" opacity="${f1(.4 + r() * .6)}"/>`;
+      x += w + 6; }
+    return s + `<rect x="0" y="356" width="800" height="3" fill="#94a3b8"/>`; } },
+  meadow: { sky: ['#73c6f7', '#e3f8c4'], ground: ['#65a30d', '#3f6212'], ink: '#1a2e05', deco: () => {
+    let s = SUN(660, 80, 32, '#fff3a0', '#ffe066');
+    s += `<ellipse cx="160" cy="380" rx="330" ry="120" fill="#86c93a"/><ellipse cx="640" cy="390" rx="330" ry="105" fill="#74b72e"/>`;
+    s += CLOUD(220, 80, 1.1) + CLOUD(460, 120, .8);
+    const r = srand(5); for (let i = 0; i < 18; i++) s += `<circle cx="${f1(r() * 800)}" cy="${f1(320 + r() * 34)}" r="3" fill="${['#f472b6', '#fde047', '#fff'][i % 3]}"/>`;
+    return s; } },
+  harbor: { sky: ['#fda4a4', '#fde3a7'], ground: ['#a16207', '#6b3f12'], ink: '#3b1d0a', groundEnd: 700, deco: () => {
+    let s = SUN(380, 290, 48, '#fff1c1', '#fdba74');
+    s += `<rect x="0" y="292" width="800" height="150" fill="#0e7490"/><ellipse cx="120" cy="294" rx="90" ry="14" fill="#155e75"/>`;
+    for (let i = 0; i < 12; i++) s += `<path d="M${i * 70 + 10} ${310 + (i % 3) * 14} q10 -5 20 0" stroke="#a5f3fc" stroke-width="2" fill="none" opacity=".6"/>`;
+    return s; } },
+  castle: { sky: ['#312e81', '#0b1024'], stars: true, ground: ['#78716c', '#3f3a37'], ink: '#f5f5f4', deco: () => {
+    let s = SUN(120, 80, 24, '#fef9c3', '#fef08a');
+    s += `<rect x="0" y="250" width="800" height="112" fill="#2e2a4a"/>`;
+    for (let x = 0; x < 800; x += 40) s += `<rect x="${x}" y="236" width="22" height="16" fill="#2e2a4a"/>`;
+    for (const x of [180, 470]) s += `<rect x="${x}" y="170" width="60" height="192" fill="#26223f"/><polygon points="${x - 8},172 ${x + 30},112 ${x + 68},172" fill="#1b1838"/><rect x="${x + 24}" y="210" width="12" height="20" rx="6" fill="#fcd34d" opacity=".8"/>`;
+    return s; } },
+  forest: { sky: ['#0d2a20', '#03100a'], stars: true, ground: ['#3f6212', '#1a2e05'], ink: '#ecfccb', deco: () => {
+    const r = srand(31); let s = SUN(640, 70, 22, '#fefce8', '#fef9c3');
+    for (let i = 0; i < 15; i++) { const x = r() * 800, h = 120 + r() * 120, c = r() < .5 ? '#0b3d24' : '#082f1c';
+      s += `<rect x="${f1(x - 4)}" y="${f1(362 - 30)}" width="8" height="30" fill="#3b2a1a"/>`;
+      for (let k = 0; k < 3; k++) s += `<polygon points="${f1(x - 34 + k * 7)},${f1(340 - k * h / 3.4)} ${f1(x)},${f1(340 - h + (2 - k) * 6 - k * 4)} ${f1(x + 34 - k * 7)},${f1(340 - k * h / 3.4)}" fill="${c}"/>`; }
+    for (let i = 0; i < 14; i++) s += `<circle cx="${f1(r() * 800)}" cy="${f1(150 + r() * 190)}" r="2.2" fill="#fef08a"><animate attributeName="opacity" values="0;1;0" dur="${f1(1.5 + r() * 2.5)}s" repeatCount="indefinite"/></circle>`;
+    return s; } },
+  lab: { sky: ['#dbeafe', '#9fb4cc'], ground: ['#e2e8f0', '#64748b'], ink: '#0f172a', deco: () => {
+    let s = '';
+    for (let x = 0; x < 800; x += 100) s += `<line x1="${x}" y1="0" x2="${x}" y2="362" stroke="#94a3b8" stroke-width="1" opacity=".6"/>`;
+    s += `<rect x="0" y="292" width="800" height="70" fill="#cbd5e1"/>`;
+    const cols = ['#22c55e', '#a855f7', '#06b6d4', '#f43f5e'];
+    for (let i = 0; i < 8; i++) { const x = 30 + i * 96, h = 90 + (i % 3) * 30;
+      s += `<rect x="${x}" y="${292 - h}" width="34" height="${h}" rx="17" fill="#ffffff" opacity=".5" stroke="#64748b" stroke-width="2"/><rect x="${x + 4}" y="${292 - h * .6}" width="26" height="${h * .6 - 4}" rx="13" fill="${cols[i % 4]}" opacity=".75"/>`;
+      s += `<circle cx="${x + 12}" cy="${292 - h * .45}" r="3" fill="#fff" opacity=".8"><animate attributeName="cy" values="${292 - 10};${292 - h * .55};${292 - 10}" dur="${2 + i % 3}s" repeatCount="indefinite"/></circle>`; }
+    return s; } },
+  factory: { sky: ['#57534e', '#1c1917'], ground: ['#a8a29e', '#44403c'], ink: '#fafaf9', deco: () => {
+    let s = '';
+    const gear = (x, y, r, d) => `<g><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#78716c" stroke-width="${r * .35}" stroke-dasharray="${r * .32} ${r * .28}"><animateTransform attributeName="transform" type="rotate" from="0 ${x} ${y}" to="${d * 360} ${x} ${y}" dur="8s" repeatCount="indefinite"/></circle><circle cx="${x}" cy="${y}" r="${r * .62}" fill="#57534e" stroke="#44403c" stroke-width="4"/><circle cx="${x}" cy="${y}" r="${r * .18}" fill="#292524"/></g>`;
+    s += gear(470, 90, 50, 1) + gear(548, 150, 32, -1) + gear(700, 80, 40, 1);
+    s += `<rect x="0" y="240" width="800" height="14" fill="#78716c"/><rect x="0" y="244" width="800" height="5" fill="#a8a29e"/>`;
+    for (let x = 0; x < 800; x += 160) s += `<rect x="${x + 60}" y="254" width="12" height="108" fill="#6b625b"/>`;
+    for (let x = 0; x < 800; x += 32) s += `<polygon points="${x},346 ${x + 16},346 ${x + 6},362 ${x - 10},362" fill="#facc15" opacity=".8"/>`;
+    return s; } },
+  museum: { sky: ['#fef3c7', '#f4d38a'], ground: ['#b45309', '#78350f'], ink: '#3b1d0a', deco: () => {
+    let s = `<rect x="0" y="0" width="800" height="18" fill="#e9c46a"/>`;
+    for (const x of [40, 650]) s += `<rect x="${x}" y="30" width="44" height="332" fill="#fffbeb" stroke="#d6c79a" stroke-width="3"/><rect x="${x - 8}" y="22" width="60" height="14" fill="#f5e9c8" stroke="#d6c79a" stroke-width="2"/>${[10, 20, 30].map(d => `<line x1="${x + d}" y1="40" x2="${x + d}" y2="356" stroke="#e8dcb8" stroke-width="2"/>`).join('')}`;
+    s += `<line x1="100" y1="300" x2="620" y2="300" stroke="#b91c1c" stroke-width="4"/>${[100, 360, 620].map(x => `<rect x="${x - 4}" y="296" width="8" height="66" fill="#d4af37"/>`).join('')}`;
+    return s; } },
+  moon: { sky: ['#000000', '#0b1020'], stars: true, ground: ['#d1d5db', '#6b7280'], ink: '#f3f4f6', deco: () => {
+    let s = `<circle cx="630" cy="92" r="40" fill="#2563eb"/><path d="M604 80 q14 -16 30 -6 q8 14 -8 20 q-16 4 -22 -14z M640 108 q14 -6 22 4 q-6 12 -20 8z" fill="#22c55e"/><circle cx="630" cy="92" r="46" fill="none" stroke="#93c5fd" stroke-width="3" opacity=".3"/>`;
+    s += `<ellipse cx="160" cy="370" rx="260" ry="70" fill="#9ca3af"/><ellipse cx="620" cy="372" rx="280" ry="58" fill="#a1a1aa"/>`;
+    for (const [x, y, r] of [[120, 340, 16], [300, 350, 10], [560, 344, 18], [700, 352, 9]]) s += `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .35}" fill="#71717a"/>`;
+    return s; } },
+  polar: { sky: ['#0c1445', '#1f4b6e'], stars: true, ground: ['#f8fafc', '#bfdbfe'], ink: '#0c1445', deco: () => {
+    let s = '';
+    for (const [y, c, d] of [[70, '#4ade80', 7], [100, '#22d3ee', 9], [130, '#a78bfa', 11]]) s += `<path d="M-20 ${y} Q 200 ${y - 40} 400 ${y} T 820 ${y}" stroke="${c}" stroke-width="16" fill="none" opacity=".35" filter="url(#glow)"><animate attributeName="d" values="M-20 ${y} Q 200 ${y - 40} 400 ${y} T 820 ${y};M-20 ${y + 10} Q 200 ${y + 20} 400 ${y - 10} T 820 ${y + 6};M-20 ${y} Q 200 ${y - 40} 400 ${y} T 820 ${y}" dur="${d}s" repeatCount="indefinite"/></path>`;
+    s += `<polygon points="40,362 120,250 170,280 230,362" fill="#e0f2fe"/><polygon points="120,250 170,280 150,362 120,362" fill="#bae6fd"/>`;
+    s += `<polygon points="380,362 460,270 520,300 560,362" fill="#e0f2fe"/><polygon points="460,270 520,300 500,362 460,362" fill="#bae6fd"/>`;
+    s += `<rect x="250" y="300" width="90" height="62" fill="#ef4444" stroke="#111" stroke-width="2"/><polygon points="242,302 295,270 348,302" fill="#b91c1c" stroke="#111" stroke-width="2"/><rect x="265" y="318" width="18" height="14" fill="#fde68a"/><text x="310" y="350" font-family="Outfit,sans-serif" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">BASE</text>`;
+    return s; } },
+  rooftop: { sky: ['#fb923c', '#6d28d9'], ground: ['#6b7280', '#374151'], ink: '#fff7ed', deco: () => {
+    const r = srand(41); let s = SUN(560, 250, 64, '#fde68a', '#fdba74'); let x = -10;
+    while (x < 820) { const w = 40 + r() * 50, h = 60 + r() * 150; s += `<rect x="${f1(x)}" y="${f1(362 - h)}" width="${f1(w)}" height="${f1(h)}" fill="#3b0764" opacity=".85"/>`; x += w + 4; }
+    s += `<rect x="70" y="250" width="6" height="112" fill="#1f2937"/><circle cx="73" cy="248" r="5" fill="#ef4444"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></circle>`;
+    s += `<rect x="0" y="340" width="800" height="22" fill="#4b5563"/>`;
+    return s; } },
+  jungle: { sky: ['#7ee0a3', '#14532d'], ground: ['#8a5a14', '#3f2508'], ink: '#fefce8', deco: () => {
+    const r = srand(53); let s = '';
+    for (let i = 0; i < 7; i++) { const x = 20 + i * 125 + r() * 30; s += `<rect x="${f1(x)}" y="60" width="18" height="302" fill="#5b3a1a"/>`;
+      for (let k = 0; k < 4; k++) s += `<ellipse cx="${f1(x + 9 + (k % 2 ? 40 : -40))}" cy="${f1(70 + k * 12)}" rx="52" ry="14" fill="${k % 2 ? '#15803d' : '#166534'}" transform="rotate(${k % 2 ? 18 : -18} ${f1(x + 9)} ${f1(70 + k * 12)})"/>`; }
+    for (let i = 0; i < 12; i++) { const x = r() * 800; s += `<path d="M${f1(x)} 0 q ${f1(10 - r() * 20)} 60 0 ${f1(80 + r() * 120)}" stroke="#4d7c0f" stroke-width="3" fill="none"/>`; }
+    for (let i = 0; i < 10; i++) s += `<ellipse cx="${f1(r() * 800)}" cy="${f1(330 + r() * 30)}" rx="30" ry="12" fill="#166534"/>`;
+    return s; } },
+  cyber: { sky: ['#020617', '#1e0b3a'], stars: true, ground: ['#22d3ee', '#0b1222'], ink: '#a5f3fc', deco: () => {
+    let s = '';
+    for (let i = -10; i <= 10; i++) s += `<line x1="400" y1="200" x2="${400 + i * 90}" y2="362" stroke="#d946ef" stroke-width="1.5" opacity=".45"/>`;
+    for (const y of [210, 225, 245, 272, 308, 352]) s += `<line x1="0" y1="${y}" x2="800" y2="${y}" stroke="#d946ef" stroke-width="1.5" opacity=".4"/>`;
+    s += `<circle cx="400" cy="200" r="70" fill="#f472b6" opacity=".25" filter="url(#glow)"/>`;
+    for (const [x, y, k] of [[120, 90, 1], [290, 50, .7], [560, 80, .9], [700, 140, .6]]) s += `<rect x="${x}" y="${y}" width="${30 * k}" height="${30 * k}" fill="none" stroke="#22d3ee" stroke-width="2" transform="rotate(20 ${x} ${y})"><animateTransform attributeName="transform" type="rotate" from="0 ${x + 15 * k} ${y + 15 * k}" to="360 ${x + 15 * k} ${y + 15 * k}" dur="${6 + k * 4}s" repeatCount="indefinite"/></rect>`;
+    for (let i = 0; i < 9; i++) s += `<text x="${30 + i * 88}" y="${40 + (i % 3) * 30}" font-family="JetBrains Mono,monospace" font-size="12" fill="#4ade80" opacity=".35">${(i * 37 % 2) ? '0101' : '1100'}</text>`;
+    return s; } },
+  volcano: { sky: ['#4c0d0d', '#140404'], ground: ['#57534e', '#1c1917'], ink: '#fed7aa', deco: () => {
+    let s = `<polygon points="230,362 420,120 470,120 660,362" fill="#2a2420"/><ellipse cx="445" cy="122" rx="28" ry="7" fill="#f97316" filter="url(#glow)"/>`;
+    s += `<path d="M440 124 q -10 60 -40 110 q -20 50 -50 128" stroke="#f97316" stroke-width="7" fill="none" opacity=".85" filter="url(#glow)"/>`;
+    s += `<circle cx="445" cy="70" r="40" fill="#6b7280" opacity=".35"/><circle cx="470" cy="40" r="30" fill="#6b7280" opacity=".25"/>`;
+    const r = srand(61); for (let i = 0; i < 14; i++) { const x = 300 + r() * 300; s += `<circle cx="${f1(x)}" cy="200" r="2.5" fill="#fb923c"><animate attributeName="cy" values="300;60" dur="${f1(2 + r() * 3)}s" begin="${f1(r() * 3)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="${f1(2 + r() * 3)}s" repeatCount="indefinite"/></circle>`; }
+    for (let x = 30; x < 800; x += 110) s += `<path d="M${x} 364 l 18 8 l 14 -4 l 20 10" stroke="#f97316" stroke-width="3" fill="none" opacity=".9"/>`;
+    return s; } },
+  serverroom: { sky: ['#0f172a', '#020617'], ground: ['#334155', '#0f172a'], ink: '#e2e8f0', deco: () => {
+    const r = srand(71); let s = '';
+    for (let x = 10; x < 800; x += 72) { s += `<rect x="${x}" y="90" width="58" height="272" fill="#1e293b" stroke="#0b1220" stroke-width="3"/>`;
+      for (let y = 100; y < 350; y += 20) { s += `<rect x="${x + 6}" y="${y}" width="46" height="13" fill="#0f172a"/>`;
+        s += `<circle cx="${x + 44}" cy="${y + 6.5}" r="2.4" fill="${r() < .2 ? '#f97316' : (r() < .5 ? '#22d3ee' : '#4ade80')}"><animate attributeName="opacity" values="1;.15;1" dur="${f1(.6 + r() * 2)}s" repeatCount="indefinite"/></circle>`; } }
+    return s; } },
+  garden: { sky: ['#93c5fd', '#e0f2fe'], ground: ['#a3e635', '#4d7c0f'], ink: '#14532d', deco: () => {
+    let s = SUN(120, 70, 28, '#fff7b0', '#fde047') + CLOUD(300, 60, .8);
+    for (let x = 0; x < 800; x += 70) s += `<rect x="${x}" y="268" width="66" height="94" rx="22" fill="${(x / 70) % 2 ? '#15803d' : '#166534'}"/>`;
+    const r = srand(83); for (let i = 0; i < 26; i++) s += `<circle cx="${f1(r() * 800)}" cy="${f1(280 + r() * 70)}" r="3.4" fill="${['#f472b6', '#facc15', '#fff', '#fb7185'][i % 4]}"/>`;
+    return s; } },
+  soc: { sky: ['#111827', '#030712'], ground: ['#1f2937', '#030712'], ink: '#e5e7eb', deco: () => {
+    const r = srand(97); let s = '';
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 6; col++) { const x = 20 + col * 128, y = 210 + row * 70;
+      s += `<rect x="${x}" y="${y}" width="118" height="62" rx="4" fill="#0b1220" stroke="#1e3a8a" stroke-width="2"/>`;
+      if ((row + col) % 3 === 0) { let p = ''; for (let k = 0; k <= 10; k++) p += `${x + 6 + k * 10.6},${f1(y + 50 - r() * 36)} `; s += `<polyline points="${p}" fill="none" stroke="#22d3ee" stroke-width="2"/>`; }
+      else if ((row + col) % 3 === 1) { for (let k = 0; k < 7; k++) { const h = 6 + r() * 40; s += `<rect x="${x + 8 + k * 15}" y="${f1(y + 56 - h)}" width="10" height="${f1(h)}" fill="${k === 3 ? '#fb7185' : '#4ade80'}" opacity=".85"/>`; } }
+      else { for (let k = 0; k < 5; k++) s += `<rect x="${x + 8}" y="${y + 8 + k * 10}" width="${f1(40 + r() * 60)}" height="4" fill="#64748b"/>`; } }
+    s += `<circle cx="760" cy="196" r="7" fill="#ef4444"><animate attributeName="opacity" values="1;.1;1" dur=".9s" repeatCount="indefinite"/></circle>`;
+    return s; } },
+  space: { sky: ['#03000f', '#1a0536'], stars: true, ground: ['#94a3b8', '#334155'], ink: '#e9d5ff', deco: () => {
+    let s = `<ellipse cx="200" cy="140" rx="230" ry="80" fill="#7c3aed" opacity=".22" filter="url(#glow)"/><ellipse cx="560" cy="90" rx="200" ry="60" fill="#2563eb" opacity=".2"/>`;
+    s += `<circle cx="560" cy="150" r="54" fill="#f59e0b"/><path d="M510 140 q50 -10 100 6 M514 162 q46 -6 92 4" stroke="#b45309" stroke-width="5" fill="none" opacity=".6"/><ellipse cx="560" cy="150" rx="96" ry="18" fill="none" stroke="#fde68a" stroke-width="5" transform="rotate(-14 560 150)"/>`;
+    s += `<rect x="0" y="352" width="800" height="10" fill="#cbd5e1"/>${[60, 260, 460].map(x => `<rect x="${x}" y="356" width="40" height="3" fill="#38bdf8"/>`).join('')}`;
+    return s; } }
+};
+
+/* ---------- objectifs (fin de niveau) ---------- */
+const GOAL_TOP = { portal: 124, chest: 66, flag: 150, train: 92, balloon: 194, boat: 110, beacon: 104, campfire: 40, computer: 96, friend: 60, trophy: 96, rocket: 176, heli: 80, dronelift: 190, crystal: 100 };
+function flameSVG(x, b, k, cls) {
+  return `<g class="${cls}"><path d="M${x - 14 * k} ${b} Q ${x - 18 * k} ${b - 26 * k} ${x} ${b - 46 * k} Q ${x + 18 * k} ${b - 26 * k} ${x + 14 * k} ${b} Z" fill="#f97316"><animate attributeName="d" values="M${x - 14 * k} ${b} Q ${x - 18 * k} ${b - 26 * k} ${x} ${b - 46 * k} Q ${x + 18 * k} ${b - 26 * k} ${x + 14 * k} ${b} Z;M${x - 14 * k} ${b} Q ${x - 22 * k} ${b - 30 * k} ${x + 4 * k} ${b - 52 * k} Q ${x + 14 * k} ${b - 24 * k} ${x + 14 * k} ${b} Z;M${x - 14 * k} ${b} Q ${x - 18 * k} ${b - 26 * k} ${x} ${b - 46 * k} Q ${x + 18 * k} ${b - 26 * k} ${x + 14 * k} ${b} Z" dur=".7s" repeatCount="indefinite"/></path><path d="M${x - 7 * k} ${b} Q ${x - 8 * k} ${b - 16 * k} ${x} ${b - 28 * k} Q ${x + 8 * k} ${b - 16 * k} ${x + 7 * k} ${b} Z" fill="#fde047"/><circle cx="${x}" cy="${b - 20 * k}" r="${40 * k}" fill="#fb923c" opacity=".25" filter="url(#glow)"/></g>`;
+}
+function goalSVG(type, gx, b) {
+  const O = 'stroke="#111" stroke-width="3"';
+  let s = '';
+  switch (type) {
+    case 'portal':
+      s = `<ellipse cx="${gx}" cy="${b - 62}" rx="36" ry="62" fill="url(#portalGrad)"/>
+        <ellipse cx="${gx}" cy="${b - 62}" rx="36" ry="62" fill="none" stroke="#c4b5fd" stroke-width="6" stroke-dasharray="16 9"><animateTransform attributeName="transform" type="rotate" from="0 ${gx} ${b - 62}" to="360 ${gx} ${b - 62}" dur="7s" repeatCount="indefinite"/></ellipse>
+        <ellipse class="core" cx="${gx}" cy="${b - 62}" rx="18" ry="40" fill="#eef2ff" opacity=".35"><animate attributeName="ry" values="40;46;40" dur="1.4s" repeatCount="indefinite"/></ellipse>
+        <rect x="${gx - 44}" y="${b - 6}" width="88" height="8" rx="3" fill="#475569" stroke="#111" stroke-width="2"/>`; break;
+    case 'chest':
+      s = `<ellipse class="gold" cx="${gx}" cy="${b - 40}" rx="28" ry="9" fill="#fde047" filter="url(#glow)"/>
+        <rect x="${gx - 34}" y="${b - 40}" width="68" height="40" rx="4" fill="#a16207" ${O}/><rect x="${gx - 34}" y="${b - 26}" width="68" height="7" fill="#facc15"/>
+        <g id="chestLid"><path d="M${gx - 36} ${b - 40} Q ${gx} ${b - 70} ${gx + 36} ${b - 40} Z" fill="#b45309" ${O}/><rect x="${gx - 4}" y="${b - 62}" width="8" height="22" fill="#facc15"/></g>
+        <rect x="${gx - 7}" y="${b - 36}" width="14" height="13" rx="2" fill="#facc15" stroke="#111" stroke-width="2"/>`; break;
+    case 'flag':
+      s = `<rect x="${gx - 12}" y="${b - 10}" width="24" height="10" fill="#57534e" stroke="#111" stroke-width="2"/>
+        <line x1="${gx}" y1="${b - 8}" x2="${gx}" y2="${b - 152}" stroke="#111" stroke-width="7"/><line x1="${gx}" y1="${b - 8}" x2="${gx}" y2="${b - 152}" stroke="#e5e7eb" stroke-width="3.5"/><circle cx="${gx}" cy="${b - 154}" r="5" fill="#facc15" stroke="#111" stroke-width="2"/>
+        <g id="flagCloth"><path d="M${gx + 2} ${b - 148} q 22 -6 44 6 q -22 8 -44 18 Z" fill="#ef4444" stroke="#111" stroke-width="2.5"/><text x="${gx + 18}" y="${b - 132}" font-size="12" text-anchor="middle">★</text></g>`; break;
+    case 'train':
+      s = `<rect x="${gx - 44}" y="${b - 94}" width="200" height="86" rx="14" fill="#e11d48" ${O}/><rect x="${gx - 44}" y="${b - 40}" width="200" height="8" fill="#fde68a"/>
+        <rect x="${gx - 34}" y="${b - 82}" width="26" height="70" rx="3" fill="#9f1239" stroke="#111" stroke-width="2"/>
+        ${[0, 1, 2].map(k => `<rect x="${gx + 2 + k * 40}" y="${b - 82}" width="30" height="26" rx="4" fill="#bae6fd" stroke="#111" stroke-width="2"/>`).join('')}
+        <circle cx="${gx - 10}" cy="${b - 6}" r="9" fill="#1f2937" ${O}/><circle cx="${gx + 60}" cy="${b - 6}" r="9" fill="#1f2937" ${O}/>`; break;
+    case 'balloon':
+      s = `<line x1="${gx - 30}" y1="${b - 150}" x2="${gx - 16}" y2="${b - 32}" stroke="#78350f" stroke-width="2"/><line x1="${gx + 30}" y1="${b - 150}" x2="${gx + 16}" y2="${b - 32}" stroke="#78350f" stroke-width="2"/>
+        <ellipse cx="${gx}" cy="${b - 166}" rx="48" ry="52" fill="#f97316" ${O}/><ellipse cx="${gx}" cy="${b - 166}" rx="18" ry="52" fill="#fde047"/><ellipse cx="${gx}" cy="${b - 166}" rx="48" ry="52" fill="none" ${O}/>
+        <rect x="${gx - 20}" y="${b - 34}" width="40" height="32" rx="4" fill="#92400e" ${O}/><line x1="${gx - 20}" y1="${b - 22}" x2="${gx + 20}" y2="${b - 22}" stroke="#78350f" stroke-width="2"/>`; break;
+    case 'boat':
+      s = `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 3;0 0" dur="2.2s" repeatCount="indefinite"/>
+        <path d="M${gx - 36} ${b - 6} L ${gx + 70} ${b - 6} L ${gx + 54} ${b + 18} L ${gx - 22} ${b + 18} Z" fill="#f8fafc" ${O}/><rect x="${gx - 30}" y="${b + 2}" width="90" height="5" fill="#0ea5e9"/>
+        <line x1="${gx + 14}" y1="${b - 6}" x2="${gx + 14}" y2="${b - 112}" stroke="#111" stroke-width="5"/><path d="M${gx + 17} ${b - 108} L ${gx + 17} ${b - 18} L ${gx + 60} ${b - 22} Z" fill="#fde68a" stroke="#111" stroke-width="2.5"/></g>`; break;
+    case 'beacon':
+      s = `<rect x="${gx - 16}" y="${b - 60}" width="32" height="60" fill="#a8a29e" ${O}/><path d="M${gx - 30} ${b - 62} L ${gx + 30} ${b - 62} L ${gx + 18} ${b - 44} L ${gx - 18} ${b - 44} Z" fill="#57534e" ${O}/>
+        ${flameSVG(gx, b - 60, 1, 'goalFlame')}`; break;
+    case 'campfire':
+      s = `${[-26, -14, 0, 14, 26].map(d => `<ellipse cx="${gx + d}" cy="${b - 3}" rx="8" ry="5" fill="#78716c" stroke="#111" stroke-width="1.5"/>`).join('')}
+        <line x1="${gx - 22}" y1="${b - 4}" x2="${gx + 18}" y2="${b - 18}" stroke="#78350f" stroke-width="8" stroke-linecap="round"/><line x1="${gx + 22}" y1="${b - 4}" x2="${gx - 18}" y2="${b - 18}" stroke="#92400e" stroke-width="8" stroke-linecap="round"/>
+        ${flameSVG(gx, b - 10, .9, 'goalFlame')}`; break;
+    case 'computer':
+      s = `<rect x="${gx - 40}" y="${b - 44}" width="80" height="7" fill="#78716c" stroke="#111" stroke-width="2"/><rect x="${gx - 34}" y="${b - 38}" width="6" height="38" fill="#57534e"/><rect x="${gx + 28}" y="${b - 38}" width="6" height="38" fill="#57534e"/>
+        <rect x="${gx - 4}" y="${b - 56}" width="8" height="12" fill="#374151"/><rect x="${gx - 34}" y="${b - 100}" width="68" height="46" rx="4" fill="#111827" ${O}/>
+        <rect id="goalScreen" x="${gx - 28}" y="${b - 94}" width="56" height="34" fill="#7f1d1d"/><text id="goalScreenTxt" x="${gx}" y="${b - 73}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" font-weight="600" fill="#fca5a5">VERROUILLÉ</text>`; break;
+    case 'friend':
+      s = `<text class="heart" x="${gx}" y="${b - 76}" text-anchor="middle" font-size="22">💖</text>
+        <g class="friendBody"><rect x="${gx - 18}" y="${b - 44}" width="36" height="34" rx="9" fill="#22d3ee" ${O}/><rect x="${gx - 13}" y="${b - 66}" width="26" height="22" rx="7" fill="#67e8f9" ${O}/>
+        <circle cx="${gx - 5}" cy="${b - 56}" r="3" fill="#111"/><circle cx="${gx + 5}" cy="${b - 56}" r="3" fill="#111"/><path d="M${gx - 4} ${b - 50} q4 3 8 0" stroke="#111" stroke-width="2" fill="none"/>
+        <rect x="${gx - 14}" y="${b - 10}" width="10" height="10" fill="#334155"/><rect x="${gx + 4}" y="${b - 10}" width="10" height="10" fill="#334155"/></g>`; break;
+    case 'trophy':
+      s = `<rect x="${gx - 22}" y="${b - 50}" width="44" height="50" fill="#e5e7eb" ${O}/><rect x="${gx - 28}" y="${b - 56}" width="56" height="8" fill="#f9fafb" stroke="#111" stroke-width="2"/>
+        <g id="goalItem"><circle cx="${gx}" cy="${b - 80}" r="30" fill="#fde047" opacity=".25" filter="url(#glow)"/>
+        <path d="M${gx - 16} ${b - 100} h32 q0 24 -16 28 q-16 -4 -16 -28 z" fill="#facc15" ${O}/><path d="M${gx - 16} ${b - 96} q-12 0 -8 10 q4 6 10 6 M${gx + 16} ${b - 96} q12 0 8 10 q-4 6 -10 6" stroke="#111" stroke-width="3" fill="none"/>
+        <rect x="${gx - 3}" y="${b - 72}" width="6" height="8" fill="#ca8a04"/><rect x="${gx - 11}" y="${b - 64}" width="22" height="7" rx="2" fill="#ca8a04" stroke="#111" stroke-width="2"/></g>`; break;
+    case 'crystal':
+      s = `<rect x="${gx - 20}" y="${b - 46}" width="40" height="46" fill="#57534e" ${O}/><rect x="${gx - 26}" y="${b - 52}" width="52" height="8" fill="#78716c" stroke="#111" stroke-width="2"/>
+        <g id="goalItem"><circle cx="${gx}" cy="${b - 78}" r="30" fill="#22d3ee" opacity=".3" filter="url(#glow)"><animate attributeName="r" values="26;34;26" dur="1.6s" repeatCount="indefinite"/></circle>
+        <polygon points="${gx},${b - 106} ${gx + 15},${b - 80} ${gx},${b - 54} ${gx - 15},${b - 80}" fill="#67e8f9" ${O}/><polygon points="${gx},${b - 106} ${gx + 15},${b - 80} ${gx},${b - 80}" fill="#cffafe"/></g>`; break;
+    case 'rocket':
+      s = `<g class="rflame" transform="rotate(180 ${gx} ${b - 26})">${flameSVG(gx, b - 26, 1.1, '')}</g>
+        <path d="M${gx - 20} ${b - 70} L ${gx - 36} ${b - 20} L ${gx - 20} ${b - 30} Z M${gx + 20} ${b - 70} L ${gx + 36} ${b - 20} L ${gx + 20} ${b - 30} Z" fill="#ef4444" ${O}/>
+        <path d="M${gx} ${b - 178} Q ${gx + 26} ${b - 140} ${gx + 22} ${b - 30} L ${gx - 22} ${b - 30} Q ${gx - 26} ${b - 140} ${gx} ${b - 178} Z" fill="#f1f5f9" ${O}/>
+        <path d="M${gx} ${b - 178} Q ${gx + 14} ${b - 162} ${gx + 18} ${b - 146} L ${gx - 18} ${b - 146} Q ${gx - 14} ${b - 162} ${gx} ${b - 178} Z" fill="#ef4444" ${O}/>
+        <circle cx="${gx}" cy="${b - 112}" r="11" fill="#38bdf8" ${O}/><rect x="${gx - 14}" y="${b - 32}" width="28" height="10" fill="#64748b" stroke="#111" stroke-width="2"/>`; break;
+    case 'heli':
+      s = `<rect x="${gx + 34}" y="${b - 50}" width="62" height="9" fill="#eab308" stroke="#111" stroke-width="2"/><rect x="${gx + 90}" y="${b - 64}" width="8" height="22" fill="#eab308" stroke="#111" stroke-width="2"/>
+        <ellipse cx="${gx + 8}" cy="${b - 40}" rx="40" ry="28" fill="#facc15" ${O}/><path d="M${gx - 28} ${b - 46} q 10 -20 32 -20 l0 26 z" fill="#bae6fd" stroke="#111" stroke-width="2"/>
+        <line x1="${gx - 24}" y1="${b - 2}" x2="${gx + 40}" y2="${b - 2}" stroke="#111" stroke-width="4"/><line x1="${gx - 12}" y1="${b - 14}" x2="${gx - 14}" y2="${b - 2}" stroke="#111" stroke-width="3"/><line x1="${gx + 28}" y1="${b - 14}" x2="${gx + 30}" y2="${b - 2}" stroke="#111" stroke-width="3"/>
+        <rect x="${gx + 5}" y="${b - 76}" width="6" height="10" fill="#111"/><ellipse class="rotor" cx="${gx + 8}" cy="${b - 78}" rx="62" ry="3.5" fill="#111"><animate attributeName="rx" values="62;10;62" dur=".3s" repeatCount="indefinite"/></ellipse>`; break;
+    case 'dronelift':
+      s = `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -7;0 0" dur="1.6s" repeatCount="indefinite"/>
+        <rect x="${gx - 38}" y="${b - 176}" width="76" height="18" rx="9" fill="#c084fc" ${O}/>
+        <line x1="${gx - 52}" y1="${b - 184}" x2="${gx - 22}" y2="${b - 184}" stroke="#111" stroke-width="4"/><line x1="${gx + 22}" y1="${b - 184}" x2="${gx + 52}" y2="${b - 184}" stroke="#111" stroke-width="4"/>
+        <line x1="${gx - 30}" y1="${b - 176}" x2="${gx - 37}" y2="${b - 184}" stroke="#111" stroke-width="3"/><line x1="${gx + 30}" y1="${b - 176}" x2="${gx + 37}" y2="${b - 184}" stroke="#111" stroke-width="3"/>
+        <circle cx="${gx}" cy="${b - 167}" r="4" fill="#5ff2ff"/><line x1="${gx - 10}" y1="${b - 158}" x2="${gx - 14}" y2="${b - 146}" stroke="#111" stroke-width="3"/><line x1="${gx + 10}" y1="${b - 158}" x2="${gx + 14}" y2="${b - 146}" stroke="#111" stroke-width="3"/></g>`; break;
+  }
+  return `<g id="goal" class="goal goal-${type}">${s}</g>`;
+}
+
+function renderScene(c) {
+  cfg = Object.assign({ start: 0, door: 10, env: 'building', goal: 'door' }, c || {});
+  npcAnchor = {};
+  clearBubbles();
+  goalOn = false;
+  GO.x = 0; GO.y = 0;
+  const E = ENVS[cfg.env] || ENVS.building;
+  const isDoor = cfg.goal === 'door';
+  const door = cfg.door, dBase = floorY(door);
+  const wallX = isDoor ? X(door) + WALL_OFF : 800;
+  const groundEnd = isDoor ? wallX : (E.groundEnd || 800);
+  const gx = X(door) + 54;
+  let s = `<defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${E.sky[0]}"/><stop offset="1" stop-color="${E.sky[1]}"/></linearGradient>
+    <radialGradient id="portalGrad"><stop offset="0" stop-color="#e0e7ff"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#1e1b4b"/></radialGradient>
+    <radialGradient id="lamp" gradientUnits="userSpaceOnUse" cx="0" cy="290" r="150"><stop offset="0" stop-color="#02040c" stop-opacity="0"/><stop offset=".55" stop-color="#02040c" stop-opacity=".5"/><stop offset="1" stop-color="#02040c" stop-opacity=".95"/></radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="800" height="440" fill="url(#sky)"/>${E.stars ? STARS : ''}${E.deco()}`;
+
+  // écran de tests
+  if (cfg.screen) {
+    const w = cfg.maze ? 300 : 420;
+    s += `<g><rect x="16" y="14" width="${w}" height="186" rx="10" fill="#060a18" stroke="#2c3768" stroke-width="2"/>
+      <circle cx="32" cy="30" r="4" fill="#fb7185"/><circle cx="45" cy="30" r="4" fill="#f5c542"/><circle cx="58" cy="30" r="4" fill="#4ade80"/>
+      <text x="72" y="34" font-family="JetBrains Mono,monospace" font-size="12" fill="#8a92b9">${esc(cfg.screen)}</text>
+      <g id="screenLines"></g>
+      <text id="screenIdle" x="30" y="66" font-family="JetBrains Mono,monospace" font-size="12.5" fill="#56608f">En attente de ton code…</text></g>`;
+  }
+  // labyrinthe
+  if (cfg.maze) {
+    const g = cfg.maze, Hh = g.length, W = g[0].length;
+    const ax = 330, ay = 16, aw = X(door) - 10 - ax, ah = 184;
+    const cs = Math.floor(Math.min(aw / W, ah / Hh));
+    const ox = ax + (aw - cs * W) / 2, oy = ay + (ah - cs * Hh) / 2;
+    s += `<g id="maze"><rect x="${ox - 4}" y="${oy - 4}" width="${cs * W + 7}" height="${cs * Hh + 7}" rx="4" fill="#052e16"/>`;
+    g.forEach((row, y) => [...row].forEach((ch, x) => {
+      const fill = ch === '#' ? '#15803d' : ch === 'S' ? '#4ade80' : ch === 'E' ? '#f5c542' : '#d9f99d';
+      s += `<rect x="${ox + x * cs}" y="${oy + y * cs}" width="${cs - 1}" height="${cs - 1}" rx="2" fill="${fill}"/>`;
+    }));
+    s += `</g>`;
+  }
+  // casiers / vitrines
+  if (cfg.casiers) {
+    const cols = { rouge: '#ef4444', bleu: '#3b82f6', vert: '#22c55e', jaune: '#eab308' };
+    Object.keys(cfg.casiers).forEach((k, i) => {
+      const x = 150 + i * 120, y = 36;
+      s += `<rect x="${x}" y="${y}" width="84" height="118" rx="4" fill="#05070f"/><text x="${x + 42}" y="${y + 70}" text-anchor="middle" font-size="26">💎</text>
+        <g class="door" id="door-casier-${k}"><rect x="${x}" y="${y}" width="84" height="118" rx="4" fill="${cols[k] || '#888'}" stroke="#111" stroke-width="3"/>
+        <rect x="${x + 64}" y="${y + 52}" width="8" height="18" rx="2" fill="#111"/></g>
+        <text x="${x + 42}" y="${y + 140}" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="700" font-size="15" fill="${E.ink}">🔑 × ${esc(cfg.casiers[k])}</text>
+        <text x="${x + 42}" y="${y - 8}" text-anchor="middle" font-family="Outfit,sans-serif" font-size="13" fill="${E.ink}" opacity=".75">${esc(k)}</text>`;
+    });
+  }
+  // mur + porte (seulement pour l'objectif « porte »)
+  let kpx = gx + 8, kpy = dBase - (GOAL_TOP[cfg.goal] || 90) - 52;
+  if (isDoor) {
+    s += `<rect x="${wallX}" y="0" width="${800 - wallX}" height="440" fill="#6e6e72"/>
+        <line x1="${wallX + 2}" y1="0" x2="${wallX + 2}" y2="440" stroke="#8a8a8e" stroke-width="4"/>
+        <line x1="${wallX + 96}" y1="0" x2="${wallX + 96}" y2="440" stroke="#545458" stroke-width="3"/>`;
+    const dx = wallX + DOOR_PAD, dw = 58, dh = 112, dy = dBase - dh;
+    s += `<rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" fill="#04060d"/>
+        <g class="door" id="door-porte"><rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" fill="#8dc63f" stroke="#111" stroke-width="3"/>
+        <circle cx="${dx + dw - 11}" cy="${dy + dh * .55}" r="4.5" fill="#f5c542" stroke="#111" stroke-width="2"/></g>`;
+    kpx = dx + 9; kpy = dy - 50;
+  }
+  // sol
+  const [G1, G2] = E.ground;
+  const slab = (x1, x2, y) => `<rect x="${x1}" y="${y}" width="${Math.max(0, x2 - x1)}" height="16" fill="${G1}"/><rect x="${x1}" y="${y + 16}" width="${Math.max(0, x2 - x1)}" height="${440 - y - 16}" fill="${G2}"/>`;
+  if (cfg.stairs) {
+    s += slab(0, X(cfg.start) + 28, GROUND);
+    for (let k = 1; k <= cfg.stairs; k++) {
+      const x1 = X(cfg.start + k) - 28, y = GROUND - 26 * k;
+      s += `<rect x="${x1}" y="${y}" width="${groundEnd - x1}" height="16" fill="${G1}" stroke="#00000033" stroke-width="1"/><rect x="${x1}" y="${y + 16}" width="${groundEnd - x1}" height="${GROUND - y + 62}" fill="${G2}"/>`;
+    }
+  } else if (cfg.gap) {
+    const gL = X(cfg.gap[0]) + 22, gR = X(cfg.gap[1]) - 22;
+    s += slab(0, gL, GROUND) + slab(gR, groundEnd, GROUND);
+    s += `<rect x="${gL}" y="${GROUND}" width="${gR - gL}" height="80" fill="#02040b" opacity=".85"/>
+          <text x="${(gL + gR) / 2}" y="${GROUND + 50}" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="700" font-size="16" fill="#f5c542">ravin : ${esc(cfg.ravin)} m</text>
+          <g id="bridge"></g>`;
+  } else if (cfg.falling) {
+    for (let p = 0; p < cfg.start; p++) {
+      const x1 = X(p) - 28;
+      s += `<g class="tile fall" style="animation-delay:${(cfg.start - p) * 0.35}s;transform-box:fill-box"><rect x="${x1}" y="${GROUND}" width="${STEP}" height="16" fill="${G1}" stroke="#5c5c62"/><rect x="${x1}" y="${GROUND + 16}" width="${STEP}" height="26" fill="${G2}"/></g>`;
+    }
+    s += `<rect x="${X(cfg.start) - 30}" y="${GROUND}" width="${wallX - X(cfg.start) + 30}" height="16" fill="${G1}"/><path d="M${X(cfg.start) - 30} ${GROUND + 16} L${wallX} ${GROUND + 16} L${wallX} ${GROUND + 34} L${X(cfg.start) - 10} ${GROUND + 26} Z" fill="#3a3d4d"/>`;
+  } else {
+    s += slab(0, groundEnd, GROUND);
+  }
+  if (cfg.goal === 'boat') {
+    s += `<rect x="${groundEnd}" y="${GROUND + 4}" width="${800 - groundEnd}" height="80" fill="#0e7490"/>${[0, 1, 2].map(k => `<path d="M${groundEnd + 10 + k * 34} ${GROUND + 30 + k * 12} q8 -5 16 0" stroke="#a5f3fc" stroke-width="2" fill="none"/>`).join('')}`;
+    for (let x = 8; x < groundEnd; x += 44) s += `<line x1="${x}" y1="${GROUND + 2}" x2="${x}" y2="${GROUND + 14}" stroke="#4a2a0a" stroke-width="2"/>`;
+  }
+  // objectif
+  if (!isDoor) s += goalSVG(cfg.goal, gx, dBase);
+  if (cfg.keypad) {
+    s += `<g id="keypad">${isDoor ? '' : `<line x1="${kpx + 20}" y1="${kpy + 40}" x2="${gx + 6}" y2="${dBase - (GOAL_TOP[cfg.goal] || 90) + 10}" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="3 3"/>`}<rect id="kpBox" x="${kpx}" y="${kpy}" width="40" height="40" rx="4" fill="#1b2240" stroke="#111" stroke-width="2.5"/>
+          <text id="kpText" x="${kpx + 20}" y="${kpy + 16}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#7ff">····</text>
+          <rect x="${kpx + 8}" y="${kpy + 22}" width="24" height="12" fill="#2f3a66"/></g>`;
+  }
+  // lasers
+  (cfg.lasers || []).forEach(sg => {
+    const lx = X(sg) + STEP / 2;
+    s += `<g><rect x="${lx - 7}" y="${GROUND - 6}" width="14" height="8" rx="2" fill="#333" stroke="#111"/><rect class="beam" x="${lx - 6}" y="${GROUND - 48}" width="12" height="44" rx="6" fill="#ff3b5c" opacity=".35"/><rect class="beam" x="${lx - 2}" y="${GROUND - 46}" width="4" height="42" fill="#ff6b84"/><circle cx="${lx}" cy="${GROUND - 48}" r="4" fill="#555" stroke="#111"/></g>`;
+  });
+  (cfg.npcs || []).forEach(n => { s += npcSVG(n); });
+  s += heroSVG();
+  if (cfg.dark) s += `<rect id="dark" width="800" height="440" fill="url(#lamp)" style="transition:opacity .8s"/>`;
+  svg.innerHTML = s;
+  H.p = cfg.start; H.x = X(cfg.start); H.y = floorY(cfg.start); H.s = 1;
+  heroEl = document.getElementById('hero');
+  heroEl.style.opacity = 1;
+  placeHero();
+  setFace(cfg.falling ? 'worried' : 'neutral');
+  screenN = 0;
+}
+
+/* ---------- héros & animations ---------- */
+const H = { p: 0, x: 0, y: 0, s: 1 };
+const GO = { x: 0, y: 0 };
+let goalOn = false;
+let heroEl = null, speed = 1;
+function placeHero() {
+  if (!heroEl) return;
+  heroEl.setAttribute('transform', `translate(${H.x.toFixed(1)},${H.y.toFixed(1)})` + (H.s !== 1 ? ` scale(${H.s.toFixed(3)})` : ''));
+  const lamp = document.getElementById('lamp');
+  if (lamp) { lamp.setAttribute('cx', H.x); lamp.setAttribute('cy', H.y - 70); }
+  if (heroBubbleEl) posBubble(heroBubbleEl, H.x + 4, H.y - 150);
+}
+function heroTyping() {
+  if (!heroEl || busy) return;
+  heroEl.classList.add('typing');
+  setFace('focus');
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => { heroEl && heroEl.classList.remove('typing'); if (!busy) setFace(cfg.falling ? 'worried' : 'neutral'); }, 450);
+}
+const wait = (ms) => new Promise(r => setTimeout(r, ms * speed));
+function tween(ms, fn) {
+  return new Promise(res => {
+    const d = Math.max(1, ms * speed), t0 = performance.now();
+    const f = (now) => { const t = Math.min(1, (now - t0) / d); fn(t); if (t < 1) requestAnimationFrame(f); else res(); };
+    requestAnimationFrame(f);
+  });
+}
+async function moveTo(p2, jump) {
+  const x1 = H.x, y1 = H.y, x2 = X(p2), y2 = floorY(p2);
+  heroEl.classList.add(jump ? 'jumping' : 'walking');
+  await tween(jump ? 430 : 290, t => {
+    const e = jump ? t : t;
+    H.x = x1 + (x2 - x1) * e;
+    H.y = y1 + (y2 - y1) * e - (jump ? 64 * Math.sin(Math.PI * t) : 0);
+    placeHero();
+  });
+  heroEl.classList.remove('walking', 'jumping');
+  H.p = p2;
+}
+function shakeHero(cls = 'hero-shake') {
+  const inner = document.getElementById('heroIn');
+  if (!inner) return;
+  inner.classList.remove(cls); void inner.getBBox(); inner.classList.add(cls);
+}
+
+/* bulles */
+let heroBubbleEl = null;
+function posBubble(el, x, y) {
+  x = Math.max(95, Math.min(705, x));
+  el.style.left = (x / 800 * 100) + '%';
+  el.style.top = (y / 440 * 100) + '%';
+}
+function clearBubbles() { stage.querySelectorAll('.bubble,.confetti').forEach(b => b.remove()); heroBubbleEl = null; }
+function bubble(text, x, y, npc, ms) {
+  const el = document.createElement('div');
+  el.className = 'bubble' + (npc ? ' npc' : '');
+  el.textContent = text;
+  posBubble(el, x, y);
+  stage.appendChild(el);
+  setTimeout(() => { el.remove(); if (heroBubbleEl === el) heroBubbleEl = null; }, Math.max(350, ms * speed));
+  return el;
+}
+function heroSay(text, ms = 1300) {
+  if (heroBubbleEl) heroBubbleEl.remove();
+  heroBubbleEl = bubble(text, H.x + 4, H.y - 150, false, ms);
+}
+function npcSay(id, text, ms = 1400) {
+  const a = npcAnchor[id] || { x: 400, y: 200 };
+  stage.querySelectorAll(`.bubble[data-npc="${id}"]`).forEach(b => b.remove());
+  const el = bubble(text, a.x, a.y - 6, true, ms);
+  el.dataset.npc = id;
+}
+
+/* écran de tests */
+let screenN = 0;
+function screenLine(text, ok) {
+  const g = document.getElementById('screenLines');
+  if (!g) return;
+  const idle = document.getElementById('screenIdle'); if (idle) idle.remove();
+  const maxLines = 7;
+  if (screenN >= maxLines) { g.firstChild && g.firstChild.remove(); [...g.children].forEach((t, i) => t.setAttribute('y', 62 + i * 19)); screenN = maxLines - 1; }
+  const t = document.createElementNS(NS, 'text');
+  t.setAttribute('x', 30); t.setAttribute('y', 62 + screenN * 19);
+  t.setAttribute('font-family', 'JetBrains Mono,monospace'); t.setAttribute('font-size', '12');
+  t.setAttribute('fill', ok ? '#4ade80' : '#fb7185');
+  const maxc = cfg.maze ? 36 : 54;
+  const s = (ok ? '✓ ' : '✗ ') + text;
+  t.textContent = s.length > maxc ? s.slice(0, maxc - 1) + '…' : s;
+  g.appendChild(t);
+  screenN++;
+}
+
+function openDoor(id) {
+  if (id === 'porte') { activateGoal(); return; }
+  const d = document.getElementById('door-' + id);
+  if (d) d.classList.add('open');
+}
+function activateGoal() {
+  if (goalOn) return;
+  goalOn = true;
+  if (cfg.goal === 'door') { const d = document.getElementById('door-porte'); if (d) d.classList.add('open'); return; }
+  const g = document.getElementById('goal');
+  if (g) g.classList.add('on');
+  if (cfg.goal === 'computer') {
+    const sc = document.getElementById('goalScreen'), tx = document.getElementById('goalScreenTxt');
+    if (sc) sc.setAttribute('fill', '#14532d');
+    if (tx) { tx.textContent = 'ACCÈS OK'; tx.setAttribute('fill', '#4ade80'); }
+  }
+  if (cfg.goal === 'chest') coins();
+}
+
+function buildBridge(len, need) {
+  const g = document.getElementById('bridge');
+  if (!g) return;
+  const gL = X(cfg.gap[0]) + 22, gR = X(cfg.gap[1]) - 22;
+  const full = (gR - gL) + 40;
+  const w = Math.max(10, Math.min(full * 1.5, full * (len / need)));
+  const x = gL - 20;
+  g.innerHTML = `<g class="plank" style="transform-box:fill-box;transform-origin:center"><rect x="${x}" y="${GROUND - 2}" width="${w}" height="12" rx="2" fill="#b07a45" stroke="#111" stroke-width="2.5"/>${[...Array(Math.max(1, Math.floor(w / 24)))].map((_, i) => `<line x1="${x + 12 + i * 24}" y1="${GROUND - 2}" x2="${x + 12 + i * 24}" y2="${GROUND + 10}" stroke="#6b4423" stroke-width="2"/>`).join('')}</g>`;
+  if (len !== need) setTimeout(() => { const p = g.querySelector('.plank'); p && p.classList.add('drop'); }, 450 * speed);
+}
+
+async function doAction(a) {
+  switch (a[0]) {
+    case 'walk': await moveTo(H.p + a[1], false); break;
+    case 'jump': await moveTo(H.p + 1, true); break;
+    case 'wait': heroSay('… j\'attends', 650); await wait(700); break;
+    case 'say': heroSay(a[1] === '' ? ' ' : a[1], 1250); await wait(1050); break;
+    case 'psay': npcSay(a[1], a[2], 1400); await wait(1050); break;
+    case 'open': openDoor(a[1]); await wait(450); break;
+    case 'unlock': { const t = document.getElementById('kpText'); if (t) t.textContent = a[2]; await wait(450); break; }
+    case 'deny': { const b = document.getElementById('kpBox'); if (b) { b.classList.remove('kp-deny'); void b.getBBox(); b.classList.add('kp-deny'); } await wait(500); break; }
+    case 'locked': { const d = document.getElementById('door-' + a[1]); if (d) { d.classList.add('locked'); } await wait(450); break; }
+    case 'alarm': {
+      const d = document.querySelector('#door-' + a[1] + ' rect');
+      if (d) d.classList.add('alarm-flash');
+      heroSay('🚨 ALARME !', 1200);
+      await wait(900); break;
+    }
+    case 'build': buildBridge(a[1], a[2]); await wait(900); break;
+    case 'zap': shakeHero('zapped'); setFace('sad'); heroSay('⚡ Aïe !', 900); await wait(800); break;
+    case 'bump': shakeHero(); setFace('sad'); await wait(450); break;
+    case 'tired': setFace('sad'); heroSay('pfff… plus d\'énergie', 1000); await wait(900); break;
+    case 'test': screenLine(a[1], a[2]); await wait(a[2] ? 230 : 500); break;
+    case 'fly': { const d = document.getElementById('npc-' + a[1]); if (d) d.classList.add('flyaway'); await wait(900); break; }
+    default: break;
+  }
+}
+
+function goalTo(tx, ty, ms, withHero) {
+  const g = document.getElementById('goal');
+  const x0 = GO.x, y0 = GO.y, hx = H.x, hy = H.y;
+  return tween(ms, t => {
+    const e = t * t * (3 - 2 * t);
+    GO.x = x0 + (tx - x0) * e; GO.y = y0 + (ty - y0) * e;
+    if (g) g.setAttribute('transform', `translate(${GO.x.toFixed(1)},${GO.y.toFixed(1)})`);
+    if (withHero) { H.x = hx + (GO.x - x0); H.y = hy + (GO.y - y0); placeHero(); }
+  });
+}
+function heroTo(x, y, ms, opts = {}) {
+  const x1 = H.x, y1 = H.y, s1 = H.s, o1 = Number(heroEl.style.opacity || 1);
+  return tween(ms, t => {
+    H.x = x1 + (x - x1) * t;
+    H.y = y1 + (y - y1) * t - (opts.arc ? opts.arc * Math.sin(Math.PI * t) : 0);
+    if (opts.s != null) H.s = s1 + (opts.s - s1) * t;
+    if (opts.o != null) heroEl.style.opacity = String(o1 + (opts.o - o1) * t);
+    placeHero();
+  });
+}
+async function hop(n = 2) { for (let i = 0; i < n; i++) await heroTo(H.x, H.y, 360, { arc: 34 }); }
+function itemToHead(ms) {
+  const it = document.getElementById('goalItem');
+  if (!it) return Promise.resolve();
+  const b = floorY(cfg.door), gx = X(cfg.door) + 54;
+  const dx = H.x + 4 - gx, dy = (H.y - 168) - (b - 80);
+  return tween(ms, t => it.setAttribute('transform', `translate(${(dx * t).toFixed(1)},${(dy * t).toFixed(1)})`));
+}
+const FINALES = {
+  door: async () => {
+    heroSay('Yes !', 700);
+    const x2 = X(cfg.door) + WALL_OFF + DOOR_PAD + 29;
+    await heroTo(x2, H.y, 650, { o: .05 });
+  },
+  portal: async () => { heroSay('Wouhou !', 800); await heroTo(X(cfg.door) + 54, H.y - 30, 800, { s: .15, o: 0 }); },
+  chest: async () => { heroSay('Un trésor !', 1200); await hop(2); },
+  flag: async () => { heroSay('Sommet atteint !', 1200); await hop(2); },
+  beacon: async () => { heroSay('Le phare est allumé !', 1300); await hop(2); },
+  campfire: async () => { heroSay('Enfin au chaud !', 1300); await hop(1); },
+  computer: async () => { heroSay('Accès accordé !', 1300); await hop(2); },
+  friend: async () => { heroSay('Un nouvel ami !', 1300); await hop(2); },
+  trophy: async () => { heroSay('Le trophée !', 1300); await itemToHead(700); await hop(1); },
+  crystal: async () => { heroSay('Le cristal !', 1300); await itemToHead(700); await hop(1); },
+  train: async () => {
+    heroSay('En voiture !', 800);
+    await heroTo(X(cfg.door) + 33, H.y, 500, { o: 0 });
+    await goalTo(460, 0, 1500, false);
+  },
+  rocket: async () => {
+    heroSay('Décollage !', 900);
+    await heroTo(X(cfg.door) + 54, H.y - 40, 600, { s: .6, o: 0 });
+    document.getElementById('goal').classList.add('launch');
+    await wait(500);
+    await goalTo(0, -520, 1700, false);
+  },
+  heli: async () => {
+    heroSay("C'est parti !", 900);
+    await heroTo(X(cfg.door) + 46, H.y - 10, 500, { o: 0 });
+    await goalTo(260, -360, 1800, false);
+  },
+  balloon: async () => {
+    const b = floorY(cfg.door);
+    await heroTo(X(cfg.door) + 54, b - 18, 600, { arc: 40, s: .75 });
+    heroSay('Au revoir !', 1500);
+    await goalTo(70, -440, 2200, true);
+  },
+  boat: async () => {
+    const b = floorY(cfg.door);
+    await heroTo(X(cfg.door) + 54, b - 8, 600, { arc: 46, s: .85 });
+    heroSay('Cap au large !', 1500);
+    await goalTo(320, 0, 2000, true);
+  },
+  dronelift: async () => {
+    const b = floorY(cfg.door), gx = X(cfg.door) + 54;
+    await goalTo(H.x - gx, (H.y - 150) - (b - 146), 900, false);
+    heroSay('Je vole !', 1500);
+    await goalTo(H.x - gx + 280, -460, 2000, true);
+  }
+};
+async function victory() {
+  setFace('happy');
+  const dark = document.getElementById('dark'); if (dark) dark.style.opacity = 0;
+  document.querySelectorAll('.npc').forEach(n => { if (!n.querySelector('animate,animateTransform') || n.id === 'npc-rack') n.classList.add('aside'); });
+  const lasers = cfg.lasers || [];
+  let guard = 0;
+  while (H.p < cfg.door && guard++ < 20) await moveTo(H.p + 1, !!cfg.stairs || lasers.includes(H.p));
+  if (!goalOn) { activateGoal(); await wait(650); }
+  await (FINALES[cfg.goal] || FINALES.door)();
+  confetti();
+}
+function coins() {
+  const b = floorY(cfg.door), gx = X(cfg.door) + 54;
+  for (let i = 0; i < 14; i++) {
+    const c = document.createElement('div');
+    c.className = 'coin';
+    c.style.left = (gx / 800 * 100) + '%';
+    c.style.top = ((b - 44) / 440 * 100) + '%';
+    c.style.setProperty('--dx', ((Math.random() - .5) * 140).toFixed(0) + 'px');
+    c.style.animationDelay = (Math.random() * .4) + 's';
+    stage.appendChild(c);
+    setTimeout(() => c.remove(), 2200);
+  }
+}
+function confetti() {
+  const cols = ['#f5c542', '#ec7ad0', '#8dc63f', '#38bdf8', '#fff'];
+  for (let i = 0; i < 46; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = (Math.random() * 100) + '%';
+    c.style.background = cols[i % cols.length];
+    c.style.animationDelay = (Math.random() * .6) + 's';
+    c.style.animationDuration = (1.4 + Math.random()) + 's';
+    stage.appendChild(c);
+    setTimeout(() => c.remove(), 3200);
+  }
+}
+
+/* ======================================================================
+   MESSAGES D'ERREUR EN FRANÇAIS
+   ====================================================================== */
+function explain(e) {
+  const m = e.msg || '', T = e.type;
+  let r;
+  switch (T) {
+    case 'SyntaxError':
+      if (/never closed|unmatched|does not match/i.test(m)) r = "Une parenthèse, un crochet ou une accolade n'est pas correctement refermé.";
+      else if (/expected ':'/.test(m)) r = "Il manque les deux-points « : » à la fin de la ligne (après if, elif, else, for, while, def, class, try…).";
+      else if (/unterminated string|EOL while scanning|unterminated triple/i.test(m)) r = "Un texte n'est pas refermé : il manque un guillemet.";
+      else if (/Perhaps you forgot a comma/i.test(m)) r = "Il manque peut-être une virgule entre deux éléments.";
+      else if (/'=' .*'=='|cannot assign|Maybe you meant '=='/i.test(m)) r = "Pour comparer, on utilise == (deux signes égal). Un seul = sert à créer une variable.";
+      else r = "Python ne comprend pas cette ligne : vérifie l'orthographe, les parenthèses, les guillemets et les « : ».";
+      break;
+    case 'IndentationError': case 'TabError':
+      r = "Problème de décalage : le contenu d'un bloc (après une ligne qui finit par « : ») doit être décalé, toujours du même nombre d'espaces (4 par convention).";
+      break;
+    case 'NameError': {
+      const n = (m.match(/name '(.+?)' is not defined/) || [])[1];
+      r = n ? `Python ne connaît pas « ${n} ». Faute de frappe ? Variable pas encore créée ? Attention, Python distingue majuscules et minuscules.` : "Un nom utilisé n'existe pas (encore).";
+      break;
+    }
+    case 'TypeError':
+      if (/can only concatenate str|unsupported operand type.*str/.test(m)) r = "On ne peut pas coller un texte et un nombre avec +. Utilise une f-string : f\"… {nombre}\" ou bien str(nombre).";
+      else if (/not callable/.test(m)) r = "Tu mets des parenthèses après quelque chose qui n'est pas une fonction.";
+      else if (/missing \d+ required positional/.test(m)) r = "Il manque un argument dans l'appel de la fonction.";
+      else if (/takes \d+ positional argument/.test(m)) r = "Trop d'arguments donnés à la fonction. (Dans une classe, n'oublie pas self comme premier paramètre.)";
+      else if (/not iterable/.test(m)) r = "Tu essaies de parcourir quelque chose qui n'est pas une liste ni une séquence (souvent None : une fonction qui ne renvoie rien).";
+      else if (/context manager/.test(m)) r = "Cet objet ne s'utilise pas avec « with » : il lui manque __enter__ et __exit__.";
+      else r = "Ce type de valeur ne convient pas à cette opération.";
+      break;
+    case 'AttributeError': {
+      const n = (m.match(/has no attribute '(.+?)'/) || [])[1];
+      r = n ? `Cet objet n'a pas d'attribut ni de méthode « ${n} ». Vérifie l'orthographe.` : "Cet objet n'a pas l'attribut demandé.";
+      if (/NoneType/.test(m)) r += " Ici l'objet vaut None : une fonction qui ne renvoie rien ?";
+      break;
+    }
+    case 'ValueError': r = "La valeur a le bon type, mais elle n'est pas acceptable ici."; if (/interférence/.test(m)) r = "Le capteur a grésillé ! Cette erreur peut être rattrapée avec try / except ValueError."; break;
+    case 'IndexError': r = "Tu essaies d'accéder à une position qui n'existe pas dans la liste (elles commencent à 0)."; break;
+    case 'KeyError': r = "Cette clé n'existe pas dans le dictionnaire."; break;
+    case 'ZeroDivisionError': r = "Division par zéro !"; break;
+    case 'RecursionError': r = "Ta fonction s'appelle elle-même sans jamais s'arrêter : il manque un cas de base."; break;
+    case 'UnboundLocalError': r = "Une variable est utilisée dans la fonction avant d'avoir reçu une valeur."; break;
+    case 'StopIteration': r = "Le générateur est épuisé : il n'a plus de valeur à donner."; break;
+    case 'ModuleNotFoundError': r = "Ce module n'est pas disponible ici."; break;
+    default: r = "Une erreur Python s'est produite.";
+  }
+  return r;
+}
+
+/* ======================================================================
+   INTERFACE
+   ====================================================================== */
+const level = () => byId(currentId);
+let busy = false, attempts = 0, hintIdx = 0, levelSeed = 1;
+
+function showVerdict(kind, title, why) {
+  const v = $('#verdict');
+  v.className = 'verdict' + (kind ? ' ' + kind : '');
+  v.innerHTML = `<b>${title}</b>${why ? `<div class="why">${why}</div>` : ''}`;
+}
+function setConsole(html) { $('#console').innerHTML = html; }
+
+function renderDefis(res) {
+  const L = level(), n = starTarget(L), best = starsOf(L.id);
+  const ok = (k) => res ? (res[k] ? ' ok' : ' ko') : '';
+  $('#missionDefis').innerHTML = `<div class="defis-head">Défis ⭐ <span>${best ? 'Ton record : <b class="st">' + starStr(best) + '</b>' : 'pas encore tenté'}</span></div>
+    <div class="defi${ok(0)}"><b>★</b> Réussir le niveau</div>
+    <div class="defi${ok(1)}"><b>★</b> Sans indice ni solution${helpUsed && !res ? ' <em>(aide déjà utilisée)</em>' : ''}</div>
+    <div class="defi${ok(2)}"><b>★</b> En ${n} ligne${n > 1 ? 's' : ''} de code max <em>(hors print, import et commentaires)</em></div>`;
+}
+function updateProgress() {
+  $('#starTotal').textContent = `★ ${totalStars()}/${LEVELS.length * 3}`;
+  $('#progTxt').textContent = `${done.size}/${LEVELS.length}`;
+  $('#progBar').style.width = (done.size / LEVELS.length * 100) + '%';
+}
+
+function loadLevel(id) {
+  currentId = id;
+  store.set('current', id);
+  const L = level(), T = TIERS[L.tier];
+  attempts = 0; hintIdx = 0; errLine = null; helpUsed = false;
+  levelSeed = Math.floor(Math.random() * 1e6);
+  $('#hdrTier').textContent = T.name;
+  $('#hdrTier').style.cssText = `background:${T.color}22;color:${T.color};border:1px solid ${T.color}55`;
+  $('#hdrTitle').textContent = `Niveau ${L.id} · ${L.title}`;
+  $('#missionKicker').innerHTML = `Niveau ${L.id} / ${LEVELS.length} · <span style="color:${T.color}">${T.name}</span> · 🌍 ${esc(L.world || '')} · ${esc(L.concept)}`;
+  $('#missionTitle').textContent = L.title;
+  $('#missionStory').innerHTML = L.story;
+  $('#missionGoals').innerHTML = L.goals.map(g => `<li>${g}</li>`).join('');
+  renderDefis();
+  $('#missionApi').innerHTML = L.api.map(([c, d]) => `<span><code>${esc(c)}</code>${d ? ' — ' + esc(d) : ''}</span>`).join('');
+  $('#lessonTitle').textContent = 'Leçon : ' + L.concept;
+  $('#lessonBody').innerHTML = `<p style="margin:0">${L.lesson}</p><pre>${highlight(L.example)}</pre>`;
+  ta.value = drafts[id] != null ? drafts[id] : L.starter;
+  renderEditor();
+  $('#hintbox').className = 'hintbox'; $('#hintbox').innerHTML = '';
+  $('#btnHint').textContent = `💡 Indice (0/${L.hints.length})`;
+  $('#btnSol').hidden = !done.has(id);
+  renderScene(L.scene);
+  showVerdict('', done.has(id) ? 'Niveau déjà réussi ✓ — tu peux le rejouer.' : 'À toi de jouer !', 'Écris ton code puis clique sur <b>▶ Exécuter</b>. Bit fera exactement ce que tu as tapé.');
+  $('#scenarioInfo').textContent = L.n > 1 ? `Ton code sera testé sur ${L.n} situations différentes.` : '';
+  setConsole('<span class="muted">Ce que ton programme affiche apparaîtra ici.</span>');
+  updateProgress();
+  refreshPreview();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function refreshPreview() {
+  const id = currentId, seed = levelSeed;
+  await Py.whenReady();
+  if (!Py.ready) return;
+  if (busy || id !== currentId || seed !== levelSeed) return;
+  const r = await Py.call('apercu', [level().py, seed]);
+  if (busy || id !== currentId || seed !== levelSeed || !r.result) return;
+  try { renderScene(Object.assign({}, level().scene, JSON.parse(r.result))); } catch (e) { /* aperçu facultatif */ }
+}
+
+async function run() {
+  if (busy) return;
+  const L = level();
+  if (!Py.ready) {
+    showVerdict('run', 'Python se charge…', "Encore quelques secondes : l'interpréteur se télécharge la première fois.");
+    await Py.whenReady();
+    if (!Py.ready) return;
+  }
+  busy = true; speed = 1;
+  $('#btnRun').disabled = true; $('#btnSkip').disabled = false;
+  ta.readOnly = true; document.querySelector('.editor').classList.add('running');
+  errLine = null; renderEditor();
+  heroEl && heroEl.classList.remove('typing');
+  attempts++;
+  saveDraft();
+  showVerdict('run', 'Bit exécute ton code…', '');
+  setConsole('<span class="muted">Exécution…</span>');
+  const r = await Py.call('lancer', [ta.value, L.py, L.n, levelSeed]);
+  try {
+    if (r.timeout) {
+      renderScene(L.scene); setFace('sad'); heroSay('… je tourne en rond', 2000);
+      showVerdict('bad', '⏱ Ton programme a mis trop de temps', "Il tourne peut-être en boucle sans fin. Vérifie que la condition de ton <code>while</code> finit par devenir fausse.");
+      setConsole('<span class="err">Arrêté au bout de 8 secondes (boucle infinie ?)</span>');
+    } else if (r.crash) {
+      showVerdict('bad', 'Erreur interne du jeu', esc(r.crash));
+    } else {
+      const res = JSON.parse(r.result);
+      const allOk = res.length === L.n && res.every(x => x.ok);
+      const show = allOk ? res[0] : res[res.length - 1];
+      renderScene(Object.assign({}, L.scene, show.scene));
+      setFace('focus');
+      // console
+      let con = show.out ? esc(show.out) : '';
+      if (show.err) {
+        con += `<span class="err">${show.err.line ? 'Ligne ' + show.err.line + ' — ' : ''}${esc(show.err.type)}: ${esc(show.err.msg)}</span>\n<span class="info">→ ${esc(explain(show.err))}</span>`;
+      }
+      if (L.n > 1) con = `<span class="muted">— Situation ${show.i + 1}/${L.n} —</span>\n` + con;
+      setConsole(con || '<span class="muted">(rien n\'a été affiché)</span>');
+      // animation
+      const nAct = show.actions.length;
+      speed = nAct > 120 ? .25 : nAct > 50 ? .5 : 1;
+      await wait(250);
+      const lignes = show.lignes || [];
+      for (let k = 0; k < show.actions.length; k++) { markRunLine(lignes[k]); await doAction(show.actions[k]); }
+      markRunLine(null);
+      if (allOk) {
+        await victory();
+        const first = !done.has(L.id);
+        const crit = [true, !helpUsed, usefulLines(ta.value) <= starTarget(L)];
+        const got = crit.filter(Boolean).length;
+        const prev = starsOf(L.id);
+        done.add(L.id); store.set('done', [...done]);
+        if (got > (stars[L.id] || 0)) { stars[L.id] = got; store.set('stars', stars); }
+        renderDefis(crit);
+        L._last = { crit, got, prev };
+        updateProgress();
+        $('#btnSol').hidden = false;
+        showVerdict('ok', '✅ Niveau réussi !', esc(show.msg) + (L.n > 1 ? ` <br>Ton code fonctionne dans les ${L.n} situations.` : ''));
+        setTimeout(() => openWin(L, first), 700);
+      } else {
+        setFace('sad');
+        if (show.err) {
+          errLine = show.err.line; renderEditor();
+          heroSay(show.err.line ? `Erreur ligne ${show.err.line} !` : 'Erreur !', 1800);
+          showVerdict('bad', `❌ ${esc(show.err.type)}${show.err.line ? ' à la ligne ' + show.err.line : ''}`, esc(explain(show.err)) + `<br><span style="color:var(--muted);font-size:13px">${esc(show.err.msg)}</span>`);
+        } else {
+          shakeHero();
+          heroSay('Oups…', 1200);
+          let why = esc(show.msg || "Ce n'est pas encore ça.");
+          if (L.n > 1 && show.i > 0) why += `<br><span style="color:var(--muted);font-size:13px">Ton code a réussi ${show.i} situation(s) avant celle-ci : il doit marcher dans tous les cas.</span>`;
+          showVerdict('bad', `❌ Pas encore${L.n > 1 ? ` (situation ${show.i + 1}/${L.n})` : ''}`, why);
+        }
+        if (attempts >= 3 || hintIdx >= L.hints.length) $('#btnSol').hidden = false;
+      }
+    }
+  } finally {
+    busy = false; speed = 1;
+    $('#btnRun').disabled = false; $('#btnSkip').disabled = true;
+    ta.readOnly = false; document.querySelector('.editor').classList.remove('running');
+    markRunLine(null);
+  }
+}
+
+function openWin(L, first) {
+  const last = L.id === LEVELS.length;
+  const R = L._last || { crit: [true, false, false], got: 1, prev: 0 };
+  const next = byId(L.id + 1);
+  $('#winEmoji').textContent = last ? '🏆' : '🎉';
+  $('#winTitle').textContent = last ? 'Aventure terminée !' : `Niveau ${L.id} réussi !`;
+  $('#winText').innerHTML = last
+    ? "Bit rentre enfin chez lui ! Tu es allé du premier <code>print()</code> jusqu'au déchiffrement XOR. Tu peux rejouer n'importe quel niveau depuis la carte."
+    : `Tu maîtrises maintenant : <b>${esc(L.concept)}</b>.` + (next ? `<br>Prochain niveau : <b>${esc(next.title)}</b> — ${esc(next.concept)}${next.tier !== L.tier ? `<br><span style="color:${TIERS[next.tier].color}">Nouveau palier : ${TIERS[next.tier].name} !</span>` : ''}` : '');
+  const labels = ['Niveau réussi', 'Sans indice ni solution', `En ${starTarget(L)} ligne(s) max`];
+  $('#winStars').innerHTML = [0, 1, 2].map(k => `<span class="ws${R.crit[k] ? ' on' : ''}" style="animation-delay:${0.15 + k * 0.25}s">★</span>`).join('');
+  $('#winText').innerHTML = `<div class="win-crit">${labels.map((t, k) => `<span class="${R.crit[k] ? 'ok' : 'ko'}">${R.crit[k] ? '✓' : '✗'} ${t}</span>`).join('')}</div>`
+    + (R.got > R.prev && R.prev > 0 ? `<div class="win-rec">Nouveau record : ${starStr(R.got)} !</div>` : '')
+    + (R.got < 3 ? `<div class="win-tip">Tu peux rejouer ce niveau plus tard pour décrocher les étoiles manquantes.</div>` : '')
+    + `<p>${$('#winText').innerHTML}</p>`;
+  $('#winText').innerHTML += `<div style="margin-top:12px;font-size:13px;color:var(--muted)">💾 Ton code de sauvegarde : <code>${makeSaveCode()}</code></div>`;
+  $('#btnNext').hidden = last;
+  $('#winModal').hidden = false;
+}
+
+/* code de sauvegarde : PQ-<niveaux réussis en base 36>-<contrôle> */
+const B36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function checkChar(body) {
+  let s = 7;
+  for (let i = 0; i < body.length; i++) s = (s * 31 + B36.indexOf(body[i]) * (i + 3)) % 9973;
+  return B36[s % 36];
+}
+function makeSaveCode() {
+  // 2 bits par niveau : 0 = pas réussi, 1 à 3 = étoiles
+  let v = 0;
+  for (let i = 0; i < LEVELS.length; i++) v += starsOf(i + 1) * 4 ** i;
+  const body = v.toString(36).toUpperCase().padStart(9, '0');
+  return `PQ-${body}-${checkChar(body)}`;
+}
+function readSaveCode(txt) {
+  const t = String(txt || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+  let m = t.match(/^PQ([0-9A-Z]{9})([0-9A-Z])$/);
+  const out = {};
+  if (m && checkChar(m[1]) === m[2]) {
+    const v = parseInt(m[1], 36);
+    if (!(v >= 0) || v >= 4 ** LEVELS.length) return null;
+    for (let i = 0; i < LEVELS.length; i++) { const s = Math.floor(v / 4 ** i) % 4; if (s) out[i + 1] = s; }
+    return out;
+  }
+  m = t.match(/^PQ([0-9A-Z]{5})([0-9A-Z])$/);   // ancien format (sans étoiles)
+  if (!m || checkChar(m[1]) !== m[2]) return null;
+  const mask = parseInt(m[1], 36);
+  if (!(mask >= 0) || mask >= 2 ** LEVELS.length) return null;
+  for (let i = 0; i < LEVELS.length; i++) if (Math.floor(mask / 2 ** i) % 2 === 1) out[i + 1] = 1;
+  return out;
+}
+function saveMsg(txt, kind) { const el = $('#saveMsg'); el.textContent = txt; el.className = 'save-msg' + (kind ? ' ' + kind : ''); }
+$('#btnCopyCode').onclick = async () => {
+  const code = makeSaveCode();
+  try { await navigator.clipboard.writeText(code); saveMsg('Code copié ✓', 'ok'); }
+  catch (e) {
+    const r = document.createRange(); r.selectNodeContents($('#saveCode'));
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    saveMsg('Copie automatique impossible ici : le code est sélectionné, recopie-le.', '');
+  }
+};
+$('#btnRestore').onclick = () => {
+  const got = readSaveCode($('#restoreInput').value);
+  if (!got) { saveMsg("Ce code n'est pas valide. Vérifie chaque caractère (format PQ-XXXXXXXXX-X).", 'bad'); return; }
+  const before = done.size, starsBefore = totalStars();
+  for (const [id, s] of Object.entries(got)) { done.add(Number(id)); if (s > (stars[id] || 0)) stars[id] = s; }
+  store.set('done', [...done]); store.set('stars', stars);
+  const gained = done.size > before || totalStars() > starsBefore;
+  updateProgress();
+  saveMsg(gained ? `Progression restaurée ✓ (${done.size} niveau(x), ★ ${totalStars()})` : 'Ce code ne contient rien de plus que ta progression actuelle.', 'ok');
+  $('#restoreInput').value = '';
+  renderMapTiers();
+  $('#saveCode').textContent = makeSaveCode();
+  if (done.size > before) loadLevel(firstTodo()); else renderDefis();
+};
+$('#restoreInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnRestore').click(); });
+
+/* carte */
+function openMap() {
+  renderMapTiers();
+  $('#saveCode').textContent = makeSaveCode();
+  saveMsg('', '');
+  $('#mapModal').hidden = false;
+}
+function renderMapTiers() {
+  const box = $('#mapTiers');
+  box.innerHTML = '';
+  for (const [k, T] of Object.entries(TIERS)) {
+    const ls = LEVELS.filter(l => l.tier === k);
+    const sec = document.createElement('div');
+    sec.className = 'tier';
+    sec.style.setProperty('--c', T.color);
+    sec.innerHTML = `<h3 style="color:${T.color}">${T.name}</h3><div class="grid"></div>`;
+    const grid = sec.querySelector('.grid');
+    ls.forEach(l => {
+      const b = document.createElement('button');
+      const st = done.has(l.id) ? 'done' : isUnlocked(l.id) ? 'current' : 'locked';
+      b.className = 'lvl ' + st;
+      b.innerHTML = `${done.has(l.id) ? `<span class="lvl-stars">${starStr(starsOf(l.id))}</span>` : ''}<span class="n">NIVEAU ${l.id}</span><span class="t">${esc(l.title)}</span><span class="c">🌍 ${esc(l.world || '')} · ${esc(l.concept)}</span>`;
+      if (st === 'locked') b.title = 'Termine le niveau précédent pour débloquer celui-ci';
+      else b.onclick = () => { $('#mapModal').hidden = true; loadLevel(l.id); };
+      grid.appendChild(b);
+    });
+    box.appendChild(sec);
+  }
+}
+
+/* boutons */
+$('#btnRun').onclick = run;
+$('#btnSkip').onclick = () => { speed = .08; };
+$('#btnMap').onclick = openMap;
+$('#btnMapClose').onclick = () => { $('#mapModal').hidden = true; };
+$('#mapModal').onclick = (e) => { if (e.target.id === 'mapModal') $('#mapModal').hidden = true; };
+let resetAllArmed = false;
+$('#btnResetAll').onclick = () => {
+  if (!resetAllArmed) { resetAllArmed = true; $('#btnResetAll').textContent = 'Sûr ? Clique encore pour tout effacer'; setTimeout(() => { resetAllArmed = false; $('#btnResetAll').textContent = 'Effacer ma progression'; }, 3500); return; }
+  done = new Set(); drafts = {}; stars = {}; store.set('done', []); store.set('drafts', {}); store.set('stars', {});
+  resetAllArmed = false; $('#btnResetAll').textContent = 'Effacer ma progression';
+  $('#mapModal').hidden = true; loadLevel(1);
+};
+let resetArmed = false;
+$('#btnReset').onclick = () => {
+  if (!resetArmed) { resetArmed = true; $('#btnReset').textContent = 'Confirmer ?'; setTimeout(() => { resetArmed = false; $('#btnReset').textContent = '↺ Réinitialiser'; }, 3000); return; }
+  resetArmed = false; $('#btnReset').textContent = '↺ Réinitialiser';
+  ta.value = level().starter; errLine = null; renderEditor(); saveDraft();
+};
+$('#btnHint').onclick = () => {
+  const L = level();
+  if (hintIdx < L.hints.length) hintIdx++;
+  helpUsed = true; renderDefis();
+  const box = $('#hintbox');
+  box.innerHTML = L.hints.slice(0, hintIdx).map((h, i) => `<div>💡 <b>Indice ${i + 1}</b> — ${esc(h)}</div>`).join('');
+  box.className = 'hintbox show';
+  $('#btnHint').textContent = `💡 Indice (${hintIdx}/${L.hints.length})`;
+  if (hintIdx >= L.hints.length) $('#btnSol').hidden = false;
+};
+$('#btnSol').onclick = () => { helpUsed = true; renderDefis(); $('#solPre').innerHTML = highlight(level().solution); $('#solModal').hidden = false; };
+$('#btnSolClose').onclick = () => { $('#solModal').hidden = true; };
+$('#btnSolCopy').onclick = () => { ta.value = level().solution; errLine = null; renderEditor(); saveDraft(); $('#solModal').hidden = true; ta.focus(); };
+$('#btnNext').onclick = () => { $('#winModal').hidden = true; loadLevel(Math.min(LEVELS.length, currentId + 1)); };
+$('#btnStay').onclick = () => { $('#winModal').hidden = true; };
+$('#btnStart').onclick = () => { $('#welcome').hidden = true; store.set('welcomed', true); ta.focus(); };
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') ['#mapModal', '#solModal', '#winModal'].forEach(s => { $(s).hidden = true; });
+});
+
+/* démarrage */
+Py.start();
+loadLevel(currentId);
+if (!store.get('welcomed', false)) $('#welcome').hidden = false;
+})();
+</script>
+</body>
+</html>
